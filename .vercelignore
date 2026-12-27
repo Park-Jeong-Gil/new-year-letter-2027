@@ -1,0 +1,9 @@
+ref/
+docs/
+.taste-skill/
+.bkit/
+.env*
+.DS_Store
+dist/
+tests/
+*.md

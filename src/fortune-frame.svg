@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <defs>
+    <radialGradient id="paper" r=".77" cy=".43">
+      <stop stop-color="#fffef7"/><stop offset=".69" stop-color="#fff8e9"/><stop offset="1" stop-color="#eedab8"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".08" y1=".13" x2=".97" y2=".88">
+      <stop stop-color="#905526"/><stop offset=".28" stop-color="#e5b963"/>
+      <stop offset=".55" stop-color="#9f6c35"/><stop offset=".8" stop-color="#ecc77a"/><stop offset="1" stop-color="#92521e"/>
+    </linearGradient>
+    <linearGradient id="shell" x1=".05" y1=".12" x2=".6" y2=".65" spreadMethod="reflect">
+      <stop stop-color="#82b9b2"/><stop offset=".24" stop-color="#bef0e4"/>
+      <stop offset=".46" stop-color="#fff3cd"/><stop offset=".61" stop-color="#eccfcd"/>
+      <stop offset=".86" stop-color="#b0c0d9"/><stop offset="1" stop-color="#a3dcd3"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1=".1" x2=".45" y2=".8" spreadMethod="reflect">
+      <stop stop-color="#183e42"/><stop offset=".3" stop-color="#4b8580"/>
+      <stop offset=".6" stop-color="#6d9e99"/><stop offset=".84" stop-color="#335457"/>
+      <stop offset="1" stop-color="#203b41"/>
+    </linearGradient>
+    <g id="corner" fill="none" stroke="url(#gold)">
+      <path d="M30 136h16v-16h20V67h54V46h16V30M45 104h39V85h20V46M45 45h23v23H45z" stroke-width="3"/>
+      <path d="m57 49 8 8-8 8-8-8Z" fill="url(#gold)"/>
+    </g>
+    <g id="cloud" stroke="#c09d65" stroke-width="2" stroke-linejoin="round">
+      <path d="M-6 99Q47 90 95 79C72 43 103 11 137 29C146-10 208-8 210 42C243 31 248 58 238 70Q254 92 315 89C265 116 226 88 194 95Q129 107 91 98C51 94 49 105-6 99Z" fill="url(#shell)"/>
+      <path d="M-3 98Q118 88 127 65C142 32 93 40 110 62Q114 67 118 60M147 81Q184 74 188 43C191 13 150 15 153 40Q158 59 171 42M208 42Q208 97 171 93M224 74Q235 87 278 92M-4 125C62 145 141 88 190 119C110 109 106 156-4 144Z" stroke-width="3" fill="none"/>
+      <path d="M41 144C113 138 111 117 190 119C121 124 116 167 41 144" fill="url(#shell)"/>
+    </g>
+    <path id="far" d="M0 1222Q80 1160 153 1228T328 1296Q355 1269 411 1304T555 1335Q664 1270 741 1294T877 1278Q973 1197 1080 1246V1440H0Z"/>
+    <path id="mid" d="M0 1288Q42 1310 109 1270Q141 1248 187 1290Q269 1356 348 1336Q402 1320 453 1351Q529 1384 641 1336Q756 1282 816 1319C934 1380 956 1216 1080 1264V1440H0Z"/>
+    <path id="near" d="M0 1280C73 1263 104 1302 192 1320Q263 1332 332 1367T475 1387Q569 1366 673 1377T814 1353Q879 1334 917 1343C985 1351 1009 1290 1080 1297V1440H0Z"/>
+    <clipPath id="inside"><rect x="46" y="46" width="988" height="1348"/></clipPath>
+  </defs>
+  <rect width="1080" height="1440" fill="url(#paper)"/>
+  <g clip-path="url(#inside)">
+    <use href="#cloud" transform="translate(26 260)" opacity=".41"/>
+    <use href="#cloud" transform="translate(1054 340) scale(-1 1)" opacity=".41"/>
+    <g stroke="#b89859" stroke-width="2.5">
+      <use href="#far" fill="url(#shell)" opacity=".52"/>
+      <use href="#far" transform="translate(0 9)" fill="none" stroke="#fffefa" stroke-width="11"/>
+      <use href="#mid" fill="url(#shell)"/>
+      <use href="#mid" transform="translate(0 11)" fill="none" stroke="#fffefa" stroke-width="14"/>
+      <use href="#mid" transform="translate(0 20)" fill="none" stroke="#9b815e"/>
+      <use href="#near" fill="url(#jade)"/>
+      <use href="#near" transform="translate(0 9)" fill="none" stroke="#fff9e6" stroke-width="10"/>
+      <use href="#near" transform="translate(0 22)" fill="none" stroke="url(#shell)" stroke-width="6"/>
+      <use href="#near" transform="translate(0 41)" fill="none" stroke="#dab87d"/>
+    </g>
+  </g>
+  <g fill="none" stroke="url(#gold)">
+    <rect x="29" y="29" width="1022" height="1382" stroke-width="5"/>
+    <rect x="38" y="38" width="1004" height="1364" stroke-width="1.5"/>
+    <rect x="45" y="45" width="990" height="1350" stroke-width="2"/>
+    <path d="M289 167h141m-141 7h141m220-7h141m-141 7h141" stroke-width="2.5"/>
+  </g>
+  <use href="#corner"/><use href="#corner" transform="translate(1080) scale(-1 1)"/>
+</svg>

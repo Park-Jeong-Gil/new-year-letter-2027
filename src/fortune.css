@@ -1,0 +1,551 @@
+dialog.fortune,
+dialog.share-sheet {
+  border-radius: 4px;
+  border: 1px solid #976137;
+  outline: 3px double #c49c61;
+  outline-offset: -9px;
+  background: #fffaef;
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+}
+dialog.fortune::backdrop,
+dialog.share-sheet::backdrop {
+  background: #29352e63;
+  backdrop-filter: blur(4px);
+}
+dialog.fortune {
+  width: min(calc(100% - 22px), 542px);
+  background:
+    url('./plum-inlay.svg') center 13px / 118px auto no-repeat,
+    radial-gradient(ellipse at top, #fffef6 22%, #fff7e8 80%, #f4e2c2);
+}
+dialog.fortune .close,
+dialog.share-sheet .close {
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  background: none;
+  border: none;
+}
+dialog.fortune .modal-body {
+  padding: 46px clamp(18px, 5vw, 36px) 18px;
+  text-align: center;
+}
+.fortune h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.blessing {
+  outline: 0;
+}
+.blessing bdi {
+  overflow-wrap: anywhere;
+}
+.blessing .year {
+  font-size: 16px;
+}
+.ink-heading {
+  font: 400 clamp(32px, 10.2vw, 50px)/1.22 var(--brush);
+  margin-top: 13px;
+  color: #162b25;
+  letter-spacing: -0.014em;
+}
+.blessing .choose-line,
+.blessing .forecast,
+.one-thing p {
+  font: 400 clamp(15px, 3.9vw, 18px)/1.75 var(--letter);
+  color: #413024;
+  text-wrap: balance;
+}
+.blessing .choose-line {
+  font-size: clamp(14px, 3.5vw, 16px);
+  max-width: 95%;
+  margin: 9px auto;
+}
+.pouches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 9px);
+  margin: 25px 0 30px;
+}
+.pouch {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 5px 2px #592a181f) drop-shadow(0 10px 7px #63270a21);
+}
+.pouches button {
+  padding: 0 0 7px;
+  font: 700 clamp(16px, 4.8vw, 20px)/1.4 var(--serif);
+  color: #402c20;
+  perspective: 600px;
+}
+.pouches button span {
+  display: block;
+  margin-top: 6px;
+}
+.pouches .pouch {
+  transform-origin: 50% 21%;
+  transition: transform 0.32s ease-out;
+}
+.pouches button:hover .pouch,
+.pouches button:focus-visible .pouch {
+  transform: translateY(-8px) rotate(-4deg) rotateY(10deg);
+}
+.blessing .private-note {
+  font-size: 13px;
+  color: #735a41;
+  text-wrap: balance;
+}
+.fortune-nav {
+  border-top: 1px solid #c5aa7c8c;
+  display: flex;
+  margin-top: 18px;
+  padding-top: 7px;
+}
+.fortune-nav button {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--jade);
+  gap: 6px;
+  min-height: 43px;
+  font-size: 14px;
+}
+.fortune-nav button:hover {
+  text-decoration: underline;
+}
+.fortune-nav svg {
+  width: 16px;
+  height: 16px;
+}
+.gifted {
+  font: 700 clamp(15px, 3.9vw, 18px)/1.65 var(--serif);
+  margin-top: 7px;
+  color: #924625;
+}
+.result .pouch {
+  width: clamp(76px, 15vh, 115px);
+  margin: 10px auto 0;
+  transform-origin: 50% 50%;
+  animation: unwrap 0.46s ease-out;
+}
+.result .ink-heading {
+  margin-top: 0;
+  text-wrap: balance;
+  font-size: clamp(29px, 9.3vw, 49px);
+}
+.save-fortune {
+  margin-top: 16px;
+}
+.save-fortune .action {
+  border-radius: 2px;
+}
+.save-fortune .action:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+.save-fortune p[role] {
+  margin: 8px 0;
+  color: #63462a;
+  font-size: 13px;
+}
+.save-fortune p a {
+  font-weight: 650;
+  color: var(--jade);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.result .fortune-nav {
+  justify-content: center;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+}
+.result .forecast {
+  width: min(384px, 100%);
+  margin: 10px auto 18px;
+  font-size: clamp(16px, 4.5vw, 19px);
+}
+.one-thing {
+  padding: 11px 34px 12px 15px;
+  background: #eddfc456;
+  border-block: 1px solid #d1b387;
+  position: relative;
+  text-align: left;
+}
+.one-thing span {
+  font-size: 13px;
+  font-weight: 650;
+  color: #8c3b1a;
+}
+.one-thing p {
+  margin: 5px 0 0;
+  font-size: clamp(14px, 4vw, 16px);
+  text-wrap: pretty;
+}
+.one-thing img {
+  width: 26px;
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  transform: rotate(6deg);
+}
+.fortune-invite {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 6px 0 17px;
+  padding: 6px 12px;
+  background: #f9ecd3;
+  border-block: 1px solid #d5b888;
+  font: 700 17px/1.4 var(--serif);
+  color: #462d1a;
+  animation: invitation 0.38s ease both;
+}
+@keyframes invitation {
+  from {
+    max-height: 0;
+    opacity: 0;
+    border-width: 0;
+    padding-block: 0;
+    margin-block: 0;
+    overflow: hidden;
+  }
+  to {
+    max-height: 66px;
+    opacity: 1;
+  }
+}
+.fortune-invite:hover {
+  background: #f6dfb5;
+}
+.fortune-invite .pouch {
+  width: 45px;
+}
+.fortune-invite > svg:last-child {
+  margin-left: auto;
+}
+@keyframes unwrap {
+  from {
+    opacity: 0.2;
+    transform: translateY(10px) rotate(-8deg) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+@media (max-width: 360px) {
+  .fortune-nav button {
+    font-size: 13px;
+  }
+  .fortune-invite {
+    gap: 7px;
+    font-size: 15px;
+  }
+  .share-sheet .modal-body {
+    padding-inline: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pouches button:hover .pouch,
+  .pouches button:focus-visible .pouch {
+    transform: none;
+  }
+}
+.studio:has(.fortune, .share-sheet) > .toolbar {
+  visibility: hidden;
+}
+@media (max-height: 635px) {
+  dialog.fortune .modal-body {
+    padding-top: 38px;
+    padding-bottom: 11px;
+  }
+  .result .pouch {
+    width: 68px;
+    margin-top: 4px;
+  }
+  .result .forecast {
+    font-size: 16px;
+    line-height: 1.57;
+    margin: 5px auto 11px;
+  }
+  .result .gifted {
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .save-fortune {
+    margin-top: 10px;
+  }
+  .one-thing p {
+    line-height: 1.5;
+  }
+  .one-thing {
+    padding-block: 8px;
+  }
+  .fortune-nav {
+    margin-top: 10px;
+    margin-bottom: 1px;
+    padding-top: 4px;
+  }
+}
+@media (max-height: 590px) {
+  dialog.fortune.result .modal-body {
+    padding-block: 22px 8px;
+  }
+  dialog.fortune.result {
+    background-position:
+      center -32px,
+      center;
+  }
+  .one-thing {
+    padding: 5px 10px 7px;
+  }
+  .one-thing img {
+    width: 21px;
+    top: 4px;
+  }
+  .result .pouch {
+    width: 60px;
+  }
+  .result .fortune-nav {
+    margin-top: 0;
+  }
+}
+
+.pouch {
+  display: block;
+  aspect-ratio: 160/178;
+}
+dialog.share-sheet::backdrop,
+dialog.fortune::backdrop {
+  transition:
+    background 0.38s ease,
+    backdrop-filter 0.38s ease;
+}
+dialog.share-sheet.departing,
+dialog.fortune.on-desk {
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+dialog.share-sheet.departing::backdrop,
+dialog.fortune.on-desk::backdrop {
+  background: transparent;
+  backdrop-filter: blur(0);
+}
+.departing .modal-body {
+  background: #fffaef;
+  border: 1px solid #976137;
+  outline: 3px double #c49c61;
+  outline-offset: -9px;
+  transform-origin: center 80%;
+  animation: send-off 0.38s cubic-bezier(0.36, 0.05, 0.55, 1) both;
+}
+@keyframes send-off {
+  to {
+    opacity: 0;
+    transform: translateY(20px) scale(0.91) rotateX(7deg);
+  }
+}
+.departing button.skip {
+  position: fixed;
+  top: max(env(safe-area-inset-top), 18px);
+  right: clamp(14px, 2.4vw, 30px);
+  z-index: 3;
+  animation: arrive 0.35s 0.4s both;
+}
+dialog.fortune.on-desk {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+dialog.on-desk .modal-body {
+  padding: 0;
+  height: 100%;
+  background:
+    linear-gradient(180deg, #fff9ecb8 0%, #fff8e853 11%, #fff7e400 21%),
+    linear-gradient(0deg, #22140bd6, #29180800 19%);
+  animation: arrive 0.56s ease both;
+}
+.on-desk .choose-title {
+  position: absolute;
+  inset: max(3.5dvh, env(safe-area-inset-top)) 41px auto;
+  animation: unfurl 0.56s ease-out both;
+}
+@keyframes unfurl {
+  from {
+    transform: translateY(-13px);
+    opacity: 0;
+  }
+}
+.on-desk .ink-heading {
+  font-size: clamp(37px, min(7.1dvh, 11.7vw), 70px);
+  margin-top: clamp(4px, 1dvh, 12px);
+  text-shadow: 0 0 10px #fff7e9;
+}
+.on-desk .choose-line {
+  font-size: clamp(15px, 2.15dvh, 19px);
+  text-shadow:
+    0 0 6px #fff5de,
+    0 0 3px #fff;
+  margin-top: 4px;
+}
+.on-desk .pouches {
+  position: absolute;
+  margin: 0;
+  left: 50%;
+  top: 42%;
+  transform: translateX(-50%);
+  height: 22%;
+  width: min(80%, 70dvh);
+  gap: 0;
+}
+.on-desk .pouches button {
+  padding: 0;
+  position: relative;
+  perspective: none;
+  border-radius: 35%;
+}
+.on-desk .pouches button:focus-visible {
+  outline-color: #fff4bb;
+}
+.on-desk .pouches button span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: min(21vw, 99px);
+  padding: 0.35em 0.45em;
+  font-size: clamp(15px, 2.15dvh, 20px);
+  letter-spacing: 0.11em;
+  text-indent: 0.11em;
+  margin-top: clamp(6px, 1.55dvh, 16px);
+  color: #352417;
+  border: 1px solid #915e2a;
+  outline: 1px solid #c29c65;
+  outline-offset: -4px;
+  background: #fff6e1;
+  box-shadow: 0 4px 12px #2b140557;
+  transition:
+    color 0.2s,
+    background 0.2s;
+  animation: arrive 0.35s 0.14s both;
+}
+.on-desk .pouches[data-hover] button:hover span,
+.on-desk .pouches button:focus-visible span {
+  color: #fff6e1;
+  background: #164e4b;
+}
+.on-desk .fortune-nav {
+  position: absolute;
+  top: max(11px, env(safe-area-inset-top));
+  left: clamp(10px, 2vw, 30px);
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+dialog.on-desk .close {
+  top: max(11px, env(safe-area-inset-top));
+  right: clamp(10px, 2vw, 30px);
+}
+.on-desk .private-note {
+  position: absolute;
+  bottom: max(3.4dvh, env(safe-area-inset-bottom));
+  left: 12px;
+  right: 12px;
+  color: #fff8e5;
+  font-size: 14px;
+  text-shadow: 0 1px 3px #261207;
+}
+dialog.result {
+  animation: fortune-paper 0.46s cubic-bezier(0.17, 0.75, 0.27, 1) both;
+}
+dialog.result:has([data-pouch]) {
+  animation: from-desk 0.53s 0.15s cubic-bezier(0.17, 0.75, 0.27, 1) both;
+}
+dialog.result:has([data-pouch])::backdrop {
+  transition-delay: 0.15s;
+}
+dialog.result:has([data-pouch='0']) {
+  --bag-x: max(-30vw, -23dvh);
+}
+dialog.result:has([data-pouch='2']) {
+  --bag-x: min(30vw, 23dvh);
+}
+@keyframes from-desk {
+  from {
+    opacity: 0;
+    transform: translate(var(--bag-x, 0), 8dvh) scale(0.45) rotateX(30deg);
+  }
+}
+@keyframes fortune-paper {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.83) rotateX(16deg);
+  }
+}
+@media (max-width: 650px) {
+  .on-desk .choose-title {
+    top: max(9dvh, env(safe-area-inset-top));
+    inset-inline: 20px;
+  }
+  .on-desk .choose-line {
+    max-width: 265px;
+  }
+  .on-desk .fortune-nav {
+    left: 16px;
+  }
+  .on-desk .private-note {
+    font-size: 13px;
+  }
+  dialog.on-desk .modal-body {
+    background:
+      linear-gradient(180deg, #fff9ece0, #fff8e88c 18%, #fff4de00 34%),
+      linear-gradient(0deg, #22140bd6, #29180800 19%);
+  }
+}
+@media (max-height: 570px) {
+  .on-desk .choose-title {
+    top: 3dvh;
+    inset-inline: 120px;
+  }
+  .on-desk .year,
+  .on-desk .private-note {
+    display: none;
+  }
+  .on-desk .ink-heading {
+    font-size: clamp(25px, 7.8dvh, 38px);
+    margin-top: 0;
+  }
+  .on-desk .choose-line {
+    font-size: 14px;
+    margin-top: 1px;
+    max-width: none;
+  }
+  .on-desk .pouches button span {
+    font-size: 14px;
+    padding-block: 5px;
+    min-width: 72px;
+  }
+}
+@media (max-height: 570px) and (max-width: 530px) {
+  .on-desk .choose-title {
+    inset: 9.8dvh 9px auto;
+  }
+  .on-desk .fortune-nav,
+  dialog.on-desk .close {
+    top: 3px;
+  }
+}
