@@ -453,7 +453,7 @@ function Diorama({ art, fontsReady, phase, letter, reduced, onReady, onFail, onC
       canvas,
       envelope.root,
       paperT,
-      reading || phase === 'replay' || (phase === 'dispatch' && p.fromRead),
+      reading || (sealing && p.fromRead),
       hide,
       starting || phase === 'write' || phase === 'read',
       morph ? reset : 1,
@@ -462,7 +462,7 @@ function Diorama({ art, fontsReady, phase, letter, reduced, onReady, onFail, onC
     const titleAmount =
       starting || phase === 'write'
         ? 1
-        : phase === 'sealing'
+        : phase === 'sealing' && !p.fromRead
           ? 1 - ease(u, 0, 0.18)
           : phase === 'returning'
             ? ease(u, 0.45, 1)

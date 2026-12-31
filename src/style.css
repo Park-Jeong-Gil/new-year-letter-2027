@@ -603,6 +603,20 @@ textarea {
 .toolbar button {
   pointer-events: auto;
 }
+.preview-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  background: #fff8e8ef;
+  color: var(--jade);
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.preview-label svg {
+  width: 17px;
+}
 .small,
 .close {
   justify-content: center;

@@ -263,7 +263,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     if (phase === 'opening' || phase === 'read') {
       view.scrollTop = 0
       view.querySelector('.message')?.scrollTo(0, 0)
-    } else if (phase === 'replay' || phase === 'dispatch') {
+    } else if (phase === 'replay' || phase === 'dispatch' || phase === 'sealing') {
       // A long letter folds at the same line the reader was looking at.
       const offset = view.querySelector('.message')?.scrollTop ?? 0
       view.querySelectorAll('#fold-ink .message').forEach((line) => (line.scrollTop = offset))
@@ -301,12 +301,16 @@ export function Composer({ incoming }: { incoming?: Letter }) {
         return
       }
     setError('')
-    if (still || !live) {
-      if (send) setDialog('share')
-      else setPhase('read')
+    if (!send) {
+      // The author can proofread without ever entering the delivery sequence.
+      setPhase('read')
       return
     }
-    setSending(send)
+    if (still || !live) {
+      setDialog('share')
+      return
+    }
+    setSending(true)
     setPhase('sealing')
   }
   function onSubmit(e: FormEvent) {
@@ -348,13 +352,6 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       )}
     </button>
   )
-  const returnButton = (
-    <button className="small" type="button" onClick={goBack}>
-      <ArrowLeft />
-      수정하기
-    </button>
-  )
-
   return (
     <main ref={main} tabIndex={-1} className={live ? 'studio live' : 'studio'} data-phase={phase}>
       {!failed && (
@@ -375,7 +372,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
         </div>
       )}
       <div className="sr" role="status">
-        {loading ? '연하장을 준비하고 있어요.' : status[phase]}
+        {loading
+          ? '연하장을 준비하고 있어요.'
+          : reading && !incoming ? '연하장 미리보기' : status[phase]}
       </div>
       {(loading || phase === 'intro') && (
         <button
@@ -512,6 +511,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {!loading && phase !== 'intro' && phase !== 'returning' && (
         <div className="toolbar">
           <MusicButton />
+          {reading && !incoming && (
+            <span className="preview-label"><Eye aria-hidden="true" /> 미리보기</span>
+          )}
           {(isWriting || (reading && incoming)) && inboxButton}
           {isWriting && (
             <button
@@ -523,27 +525,26 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               <CircleHelp />
             </button>
           )}
-          {!isWriting && !reading && !dialog && (
-            <>
-              {!incoming && !sending && returnButton}
-              <button
-                type="button"
-                className="small skip"
-                onClick={() => {
-                  if (sending) {
-                    setSending(false)
-                    setDialog('share')
-                  }
+          {!reading && !dialog && (sending || incoming) && (
+            <button
+              type="button"
+              className="small skip"
+              onClick={() => {
+                if (incoming) {
                   setPhase('read')
-                }}
-              >
-                {sending ? '바로 공유하기' : '바로 읽기'}
-              </button>
-            </>
+                } else {
+                  setSending(false)
+                  setPhase('write')
+                  setDialog('share')
+                }
+              }}
+            >
+              {sending ? '바로 공유하기' : '바로 읽기'}
+            </button>
           )}
         </div>
       )}
-      {!loading && stage && !dialog && !sending && (
+      {!loading && incoming && stage && !dialog && (
         <div className="delivery">
           {phase === 'perched' && (
             <div className="announcement" data-long-name={longName(letter.from) || undefined}>
@@ -602,7 +603,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                 수정하기
               </button>
             )}
-            <button className="action primary" onClick={incoming ? writeOwn : () => setDialog('share')}>
+            <button className="action primary" onClick={incoming ? writeOwn : () => submit(true)}>
               {incoming ? (
                 <>
                   <Feather />
@@ -664,7 +665,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               돼요.
             </li>
             <li>
-              ‘미리보기’에서 받는 분에게 어떻게 보일지 확인하세요. ‘수정하기’로 돌아와도 쓴 글은 남아요.
+              ‘미리보기’에서 완성된 편지를 확인하세요. ‘수정하기’로 돌아와도 쓴 글은 남아요.
             </li>
             <li>
               ‘연하장 보내기’를 눌러 링크를 공유하세요. 링크가 있으면 누구나 편지를 읽을 수 있어요.
