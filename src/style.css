@@ -87,7 +87,7 @@ dialog::backdrop {
   -webkit-tap-highlight-color: transparent;
 }
 /* Only the artwork and controls are non-selectable. Keep native editing,
-   letter copying, link selection and long-press saving of the fortune PNG. */
+   letter copying, link selection and long-press saving of exported PNGs. */
 button,
 .audience,
 .name-field > span,
@@ -97,12 +97,12 @@ button,
 header,
 .choose-title,
 .community-counts,
-img:not(.fortune-png) {
+img:not(.fortune-png, .letter-png) {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
-img:not(.fortune-png),
+img:not(.fortune-png, .letter-png),
 button svg,
 .world canvas {
   pointer-events: none;
@@ -602,6 +602,20 @@ textarea {
 }
 .toolbar button {
   pointer-events: auto;
+}
+.preview-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  background: #fff8e8ef;
+  color: var(--jade);
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.preview-label svg {
+  width: 17px;
 }
 .small,
 .close {

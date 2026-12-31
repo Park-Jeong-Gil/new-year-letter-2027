@@ -15,7 +15,13 @@ const Music = createContext<{
   playing: boolean
   muted: boolean
   toggle: () => void
+  start: () => void
 } | null>(null)
+
+// Call on the writing/opening gesture while mobile user activation is live.
+export function useStartMusic() {
+  return useContext(Music)!.start
+}
 
 // Keep a single player through writing, delivery and the modal dialogs.
 // The file itself is mastered quietly, including on phones with hardware volume.
@@ -35,18 +41,6 @@ export function BackgroundMusic({ children }: { children: ReactNode }) {
     const audio = player.current!
     if (muted) return
     let resume = false
-    function start(event: Event) {
-      if (event.target instanceof Element && event.target.closest('.music-toggle')) return
-      if (event instanceof KeyboardEvent) {
-        if (event.metaKey || event.ctrlKey || event.altKey) return
-        if (event.key.length !== 1 && event.key !== 'Enter') return
-      }
-      play()
-    }
-    function stopListening() {
-      document.removeEventListener('click', start, true)
-      document.removeEventListener('keydown', start, true)
-    }
     function visibility() {
       if (document.hidden) {
         resume = !audio.paused
@@ -56,17 +50,16 @@ export function BackgroundMusic({ children }: { children: ReactNode }) {
         play()
       }
     }
-    document.addEventListener('click', start, true)
-    document.addEventListener('keydown', start, true)
-    audio.addEventListener('playing', stopListening)
     document.addEventListener('visibilitychange', visibility)
     return () => {
-      stopListening()
-      audio.removeEventListener('playing', stopListening)
       document.removeEventListener('visibilitychange', visibility)
       audio.pause()
     }
   }, [muted])
+
+  function start() {
+    if (!muted && !playing) play()
+  }
 
   function toggle() {
     const audio = player.current!
@@ -82,7 +75,7 @@ export function BackgroundMusic({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Music.Provider value={{ playing, muted, toggle }}>
+    <Music.Provider value={{ playing, muted, toggle, start }}>
       <audio
         ref={player}
         src="/audio/new-year.mp3"

@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { X, Link, Share2, MessageCircle, Check, Copy, ArrowLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  X, Link, Share2, MessageCircle, Check, Copy, ArrowLeft, ChevronRight, ClipboardCheck, ImageDown,
+} from 'lucide-react'
 import { bags, draw, type Draw } from './fortunes'
 import { SaveFortune } from './SaveFortune'
 import { loadFortunePaper } from './fortuneImage'
@@ -27,6 +29,7 @@ export function Dialog({
   close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
@@ -41,7 +44,7 @@ export function Dialog({
   }, [className, title])
   return (
     <dialog
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       ref={ref}
       className={className}
       onCancel={(event) => {
@@ -63,7 +66,7 @@ export function Dialog({
         </>
       )}
       <div className="modal-body" inert={!!skip}>
-        <h2 id="dialog-title" tabIndex={-1}>
+        <h2 id={titleId} tabIndex={-1}>
           {title}
         </h2>
         <button type="button" className="close" onClick={close} aria-label="닫기">
@@ -75,12 +78,22 @@ export function Dialog({
   )
 }
 
+export function ImageButton({ open }: { open: () => void }) {
+  return (
+    <button type="button" className="small image-button" aria-haspopup="dialog" onClick={open}>
+      <ImageDown aria-hidden="true" />
+      이미지 저장
+    </button>
+  )
+}
+
 export function Share({
   sender,
   link,
   recipient,
   flying,
   onDesk,
+  openImage,
   start,
   skip,
   close,
@@ -90,6 +103,7 @@ export function Share({
   recipient: string
   flying: boolean
   onDesk: boolean
+  openImage: () => void
   start: () => void
   skip: () => void
   close: () => void
@@ -341,6 +355,7 @@ export function Share({
           <ChevronRight />
         </button>
       )}
+      <ImageButton open={openImage} />
       {['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && (
         <p className="fine">이 기기에서만 열리는 테스트 링크예요.</p>
       )}

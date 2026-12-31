@@ -46,16 +46,16 @@ import { TonePicker } from './TonePicker'
 import { cardKey, loadInbox, receive, removeCard, shelf } from './inbox'
 import { countAction } from './analytics'
 import { CommunityCounts } from './CommunityCounts'
-import { Dialog, Share } from './Dialogs'
-import { MusicButton } from './BackgroundMusic'
-import { prepareFonts } from './fonts'
+import { Dialog, ImageButton, Share } from './Dialogs'
+import { SaveLetter } from './SaveLetter'
+import { MusicButton, useStartMusic } from './BackgroundMusic'
+import { initialFonts } from './fonts'
 import { fitEditor } from './viewport'
 import { fitNameInputs } from './nameFit'
 import { loadPaperArt } from './scene/artwork'
 import type { SceneProps } from './scene/Scene'
 import ram from './ram.svg'
 
-const initialFonts = prepareFonts()
 const Scene = lazy(async () => {
   const [{ default: World }, art] = await Promise.all([import('./scene/Scene'), loadPaperArt()])
   return { default: (props: Omit<SceneProps, 'art'>) => <World {...props} art={art} /> }
@@ -108,6 +108,7 @@ const status: Partial<Record<Phase, string>> = {
 }
 
 export function Composer({ incoming }: { incoming?: Letter }) {
+  const startMusic = useStartMusic()
   const [phase, setPhase] = useState<Phase>(() => {
     if (incoming) return motion.matches ? 'read' : 'perched'
     return motion.matches ? 'write' : 'intro'
@@ -118,6 +119,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
   const [skipIntro, setSkipIntro] = useState(false)
   const [reduced, setReduced] = useState(motion.matches)
   const [dialog, setDialog] = useState<'share' | 'help' | 'inbox' | null>(null)
+  const [exportLetter, setExportLetter] = useState<Letter>()
   const [inbox, setInbox] = useState(loadInbox)
   const opened = useRef<Letter | undefined>(undefined)
   const completed = useRef<string | undefined>(undefined)
@@ -199,6 +201,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     if (previous.current !== incoming) {
       previous.current = incoming
       opened.current = undefined
+      setExportLetter(undefined)
       setDialog(null)
       setSending(false)
       setPhase(incoming ? (still ? 'read' : 'perched') : still ? 'write' : 'returning')
@@ -263,7 +266,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     if (phase === 'opening' || phase === 'read') {
       view.scrollTop = 0
       view.querySelector('.message')?.scrollTo(0, 0)
-    } else if (phase === 'replay' || phase === 'dispatch') {
+    } else if (phase === 'replay' || phase === 'dispatch' || phase === 'sealing') {
       // A long letter folds at the same line the reader was looking at.
       const offset = view.querySelector('.message')?.scrollTop ?? 0
       view.querySelectorAll('#fold-ink .message').forEach((line) => (line.scrollTop = offset))
@@ -278,7 +281,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     setPhase(still ? 'write' : 'returning')
   }, [still])
   useEffect(() => {
-    if (dialog || isWriting) return
+    if (dialog || isWriting || exportLetter) return
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       if (phase === 'intro') setSkipIntro(true)
@@ -286,7 +289,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [phase, isWriting, incoming, goBack, dialog])
+  }, [phase, isWriting, incoming, goBack, dialog, exportLetter])
 
   function submit(send: boolean) {
     const validations = [
@@ -301,12 +304,16 @@ export function Composer({ incoming }: { incoming?: Letter }) {
         return
       }
     setError('')
-    if (still || !live) {
-      if (send) setDialog('share')
-      else setPhase('read')
+    if (!send) {
+      // The author can proofread without ever entering the delivery sequence.
+      setPhase('read')
       return
     }
-    setSending(send)
+    if (still || !live) {
+      setDialog('share')
+      return
+    }
+    setSending(true)
     setPhase('sealing')
   }
   function onSubmit(e: FormEvent) {
@@ -314,6 +321,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     submit(true)
   }
   function recommend() {
+    startMusic()
     if (body && body !== suggestions[id]) setUndo({ body, id })
     const pick = shuffle(tone, body === suggestions[id] ? id : undefined)
     setId(pick)
@@ -348,13 +356,6 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       )}
     </button>
   )
-  const returnButton = (
-    <button className="small" type="button" onClick={goBack}>
-      <ArrowLeft />
-      수정하기
-    </button>
-  )
-
   return (
     <main ref={main} tabIndex={-1} className={live ? 'studio live' : 'studio'} data-phase={phase}>
       {!failed && (
@@ -375,7 +376,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
         </div>
       )}
       <div className="sr" role="status">
-        {loading ? '연하장을 준비하고 있어요.' : status[phase]}
+        {loading
+          ? '연하장을 준비하고 있어요.'
+          : reading && !incoming ? '연하장 미리보기' : status[phase]}
       </div>
       {(loading || phase === 'intro') && (
         <button
@@ -416,7 +419,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                   value={from}
                   autoComplete="off"
                   maxLength={160}
+                  onClick={startMusic}
                   onChange={(e) => {
+                    startMusic()
                     setFrom(e.target.value)
                     setError('')
                   }}
@@ -443,7 +448,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                     value={to}
                     autoComplete="off"
                     maxLength={160}
+                    onClick={startMusic}
                     onChange={(e) => {
+                      startMusic()
                       setTo(e.target.value)
                       setError('')
                     }}
@@ -461,7 +468,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               aria-invalid={count > bodyLimit}
               aria-describedby="count form-error"
               placeholder="새해 인사를 적어 주세요."
+              onClick={startMusic}
               onChange={(e) => {
+                startMusic()
                 setBody(e.target.value)
                 setError('')
               }}
@@ -512,6 +521,10 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {!loading && phase !== 'intro' && phase !== 'returning' && (
         <div className="toolbar">
           <MusicButton />
+          {reading && !incoming && (
+            <span className="preview-label"><Eye aria-hidden="true" /> 미리보기</span>
+          )}
+          {reading && <ImageButton open={() => setExportLetter(letter)} />}
           {(isWriting || (reading && incoming)) && inboxButton}
           {isWriting && (
             <button
@@ -523,27 +536,27 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               <CircleHelp />
             </button>
           )}
-          {!isWriting && !reading && !dialog && (
-            <>
-              {!incoming && !sending && returnButton}
-              <button
-                type="button"
-                className="small skip"
-                onClick={() => {
-                  if (sending) {
-                    setSending(false)
-                    setDialog('share')
-                  }
+          {!reading && !dialog && (sending || incoming) && (
+            <button
+              type="button"
+              className="small skip"
+              onClick={() => {
+                if (incoming) {
+                  startMusic()
                   setPhase('read')
-                }}
-              >
-                {sending ? '바로 공유하기' : '바로 읽기'}
-              </button>
-            </>
+                } else {
+                  setSending(false)
+                  setPhase('write')
+                  setDialog('share')
+                }
+              }}
+            >
+              {sending ? '바로 공유하기' : '바로 읽기'}
+            </button>
           )}
         </div>
       )}
-      {!loading && stage && !dialog && !sending && (
+      {!loading && incoming && stage && !dialog && (
         <div className="delivery">
           {phase === 'perched' && (
             <div className="announcement" data-long-name={longName(letter.from) || undefined}>
@@ -559,7 +572,10 @@ export function Composer({ incoming }: { incoming?: Letter }) {
             type="button"
             className="call"
             disabled={!live}
-            onClick={() => setPhase(phase === 'perched' ? 'flying' : 'opening')}
+            onClick={() => {
+              if (phase === 'landed') startMusic()
+              setPhase(phase === 'perched' ? 'flying' : 'opening')
+            }}
           >
             <span className="action primary">
               {phase === 'perched' ? (
@@ -602,7 +618,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                 수정하기
               </button>
             )}
-            <button className="action primary" onClick={incoming ? writeOwn : () => setDialog('share')}>
+            <button className="action primary" onClick={incoming ? writeOwn : () => submit(true)}>
               {incoming ? (
                 <>
                   <Feather />
@@ -629,6 +645,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {dialog === 'inbox' && (
         <LetterRack
           inbox={inbox}
+          openImage={setExportLetter}
           remove={(key) => setInbox(removeCard(key))}
           close={() => setDialog(null)}
         />
@@ -636,6 +653,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {dialog === 'share' && !incoming && (
         <Share
           link={letterUrl(letter, location.origin)}
+          openImage={() => setExportLetter(letter)}
           sender={letter.from}
           recipient={letter.to}
           flying={journey}
@@ -652,6 +670,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
           }}
         />
       )}
+      {exportLetter && <SaveLetter letter={exportLetter} close={() => setExportLetter(undefined)} />}
       {dialog === 'help' && (
         <Dialog title="연하장 보내는 법" close={() => setDialog(null)}>
           <ol>
@@ -664,7 +683,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               돼요.
             </li>
             <li>
-              ‘미리보기’에서 받는 분에게 어떻게 보일지 확인하세요. ‘수정하기’로 돌아와도 쓴 글은 남아요.
+              ‘미리보기’에서 완성된 편지를 확인하세요. ‘수정하기’로 돌아와도 쓴 글은 남아요.
             </li>
             <li>
               ‘연하장 보내기’를 눌러 링크를 공유하세요. 링크가 있으면 누구나 편지를 읽을 수 있어요.
@@ -672,6 +691,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
             <li>
               링크를 복사하거나 공유하면 ‘내 새해 운세 뽑기’가 보여요. 복주머니를 고르고 운세를 이미지로
               저장해 보세요.
+            </li>
+            <li>
+              미리보기와 받은 편지에서 ‘이미지 저장’을 누르면 이름을 가리고 연하장을 간직할 수 있어요.
             </li>
             <li>
               다른 분이 보낸 연하장은 ‘받은 편지’에서 다시 읽을 수 있어요. 이 브라우저에만 남고 사이트

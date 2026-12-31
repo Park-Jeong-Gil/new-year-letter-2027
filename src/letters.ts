@@ -99,6 +99,10 @@ const segmenter =
   typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('ko', { granularity: 'grapheme' })
     : undefined
+export function characters(text: string) {
+  return segmenter ? Array.from(segmenter.segment(text), (part) => part.segment) : [...text]
+}
+
 export const nameLimit = 15
 export function longName(name: string) {
   return countCharacters(name.normalize().trim()) >= 10
@@ -108,7 +112,7 @@ export function longName(name: string) {
 // The original name stays intact on the card and in its link.
 export function envelopeLines(name: string) {
   if (!longName(name)) return [name]
-  const chars = segmenter ? Array.from(segmenter.segment(name), (part) => part.segment) : [...name]
+  const chars = characters(name)
   const middle = Math.ceil(chars.length / 2)
   let split = middle
   for (let d = 0; d <= Math.floor(chars.length / 6); d++) {
@@ -163,7 +167,7 @@ export function bodyError(text: string) {
   return ''
 }
 
-function encode(data: string[]) {
+export function encodeFields(data: string[]) {
   const bytes = new TextEncoder().encode(JSON.stringify(data))
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, '-')
@@ -173,7 +177,7 @@ function encode(data: string[]) {
 
 export function letterUrl({ from, to, id, body }: Letter, origin: string) {
   const url = new URL('/?open=1', origin)
-  url.hash = body === undefined ? 'v1.' + encode([from, to, id]) : 'v2.' + encode([from, to, id, body])
+  url.hash = body === undefined ? 'v1.' + encodeFields([from, to, id]) : 'v2.' + encodeFields([from, to, id, body])
   return url.href
 }
 
@@ -184,25 +188,26 @@ export function linkError(letter: Letter) {
   return ''
 }
 
-export function decodeLetter(hash: string): Letter | null {
-  if (hash.length > 2048 || !/^#v[12]\.[A-Za-z0-9_-]+$/.test(hash)) return null
+export function decodeFields(payload: string): string[] | null {
+  if (payload.length > 2044 || !/^[A-Za-z0-9_-]+$/.test(payload)) return null
   try {
-    const binary = atob(hash.slice(4).replace(/-/g, '+').replace(/_/g, '/'))
+    const binary = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
     const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-    if (
-      !Array.isArray(data) ||
-      data.length !== (hash.startsWith('#v2.') ? 4 : 3) ||
-      !data.every((x) => typeof x === 'string')
-    )
-      return null
-    const [from, to, id, body] = data
-    if (body !== undefined && bodyError(body)) return null
-    if (!Object.hasOwn(greetings, id) || nameError(from, true) || nameError(to, false)) return null
-    if (encode(data) !== hash.slice(4)) return null
-    const letter = { from: from.trim(), to: to.trim(), id: id as Greeting }
-    return body === undefined ? letter : { ...letter, body }
+    if (!Array.isArray(data) || !data.every((x) => typeof x === 'string')) return null
+    return encodeFields(data) === payload ? data : null
   } catch {
     return null
   }
+}
+
+export function decodeLetter(hash: string): Letter | null {
+  if (!/^#v[12]\./.test(hash)) return null
+  const data = decodeFields(hash.slice(4))
+  if (!data || data.length !== (hash.startsWith('#v2.') ? 4 : 3)) return null
+  const [from, to, id, body] = data
+  if (body !== undefined && bodyError(body)) return null
+  if (!Object.hasOwn(greetings, id) || nameError(from, true) || nameError(to, false)) return null
+  const letter = { from: from.trim(), to: to.trim(), id: id as Greeting }
+  return body === undefined ? letter : { ...letter, body }
 }

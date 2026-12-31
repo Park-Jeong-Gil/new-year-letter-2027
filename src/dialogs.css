@@ -20,7 +20,7 @@ dialog::backdrop {
 .close svg {
   width: 20px;
 }
-#dialog-title:focus {
+.modal-body > h2:focus {
   outline: none;
 }
 @media (max-width: 400px) {

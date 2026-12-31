@@ -1,12 +1,11 @@
 import type { Draw } from './fortunes'
 import { longName } from './letters'
 import frame from './fortune-wash.webp'
-import { encode } from 'uqr'
+import { editorUrl, printQR } from './printAddress'
 
 type Ink = CanvasRenderingContext2D
 const center = 540
-// A saved fortune is public. Never derive either mark from the current letter URL.
-const home = new URL('https://new-year-letter-2027.vercel.app/')
+const home = new URL(editorUrl)
 
 function printAddress(ctx: Ink) {
   ctx.save()
@@ -18,19 +17,7 @@ function printAddress(ctx: Ink) {
   ctx.fillStyle = '#304441'
   ctx.fillText(home.host, center, 1345)
 
-  // Leave four unprinted modules on all sides, even over the darker mountains.
-  const { size, data } = encode(home.href, { ecc: 'M', border: 4 })
-  const unit = Math.floor(156 / size)
-  const width = size * unit
-  ctx.translate(1014 - width, 1376 - width)
-  ctx.fillStyle = '#fffaf0'
-  ctx.fillRect(0, 0, width, width)
-  ctx.fillStyle = '#182e2c'
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (data[y][x]) ctx.fillRect(x * unit, y * unit, unit, unit)
-    }
-  }
+  printQR(ctx, 1014, 1376)
   ctx.restore()
 }
 

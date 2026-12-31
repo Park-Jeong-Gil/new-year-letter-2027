@@ -1,4 +1,5 @@
 dialog.fortune,
+dialog.image-sheet,
 dialog.share-sheet {
   border-radius: 4px;
   border: 1px solid #976137;
@@ -11,6 +12,7 @@ dialog.share-sheet {
   overscroll-behavior: none;
 }
 dialog.fortune::backdrop,
+dialog.image-sheet::backdrop,
 dialog.share-sheet::backdrop {
   background: #29352e63;
   backdrop-filter: blur(4px);
@@ -19,6 +21,7 @@ dialog.fortune {
   width: min(calc(100% - 22px), 542px);
 }
 dialog.fortune .close,
+dialog.image-sheet .close,
 dialog.share-sheet .close {
   top: 14px;
   right: 14px;
