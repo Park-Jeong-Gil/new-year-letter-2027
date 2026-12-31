@@ -49,14 +49,13 @@ import { CommunityCounts } from './CommunityCounts'
 import { Dialog, ImageButton, Share } from './Dialogs'
 import { SaveLetter } from './SaveLetter'
 import { MusicButton, useStartMusic } from './BackgroundMusic'
-import { prepareFonts } from './fonts'
+import { initialFonts } from './fonts'
 import { fitEditor } from './viewport'
 import { fitNameInputs } from './nameFit'
 import { loadPaperArt } from './scene/artwork'
 import type { SceneProps } from './scene/Scene'
 import ram from './ram.svg'
 
-const initialFonts = prepareFonts()
 const Scene = lazy(async () => {
   const [{ default: World }, art] = await Promise.all([import('./scene/Scene'), loadPaperArt()])
   return { default: (props: Omit<SceneProps, 'art'>) => <World {...props} art={art} /> }

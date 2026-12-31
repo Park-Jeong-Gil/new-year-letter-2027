@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, RotateCcw, Share2 } from 'lucide-react'
+import { ImageActions, previewUrl, type PreparedImage } from './ImageActions'
 import { Dialog } from './Dialogs'
-import { imageName, imageShare, printableLetter } from './letterPrint'
+import { imageShare, printableLetter } from './letterPrint'
 import { greetings, type Letter } from './letters'
 import './letterImage.css'
 
-type ImageResult = { url: string; share?: ShareData; reflowed: boolean }
+type ImageResult = PreparedImage & { reflowed: boolean }
 
-export function SaveLetter({ letter, close }: { letter: Letter; close: () => void }) {
+type Props = { letter: Letter; close: () => void; fixedHideNames?: boolean }
+
+export function SaveLetter({ letter, close, fixedHideNames }: Props) {
   const sheet = useRef<HTMLDivElement>(null)
-  const [hideNames, setHideNames] = useState(true)
+  const [hideNames, setHideNames] = useState(fixedHideNames ?? true)
   const [image, setImage] = useState<ImageResult>()
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [sharing, setSharing] = useState(false)
-  const [help, setHelp] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -29,7 +30,11 @@ export function SaveLetter({ letter, close }: { letter: Letter; close: () => voi
       const copy = printableLetter(letter, hideNames)
       const { blob, reflowed } = await letterImage(copy, sheet.current)
       if (!active) return
-      url = URL.createObjectURL(blob)
+      url = await previewUrl(blob)
+      if (!active) {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+        return
+      }
       setImage({ url, share: imageShare(blob, navigator), reflowed })
     }
     void prepare()
@@ -40,23 +45,9 @@ export function SaveLetter({ letter, close }: { letter: Letter; close: () => voi
     return () => {
       active = false
       window.clearTimeout(timer)
-      if (url) URL.revokeObjectURL(url)
+      if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
     }
   }, [letter, hideNames, retry])
-
-  async function share() {
-    if (!image?.share || sharing) return
-    setSharing(true)
-    setHelp(false)
-    try {
-      // The same file as the preview. No title, URL or private message metadata.
-      await navigator.share(image.share)
-    } catch (error) {
-      if ((error as Error | null)?.name !== 'AbortError') setHelp(true)
-    } finally {
-      setSharing(false)
-    }
-  }
 
   return (
     <Dialog title="연하장 이미지" close={close} className="image-sheet">
@@ -75,65 +66,38 @@ export function SaveLetter({ letter, close }: { letter: Letter; close: () => voi
           <span role="status">연하장을 이미지로 만들고 있어요.</span>
         )}
       </div>
-      <label className="audience">
-        <input
-          type="checkbox"
-          checked={hideNames}
-          disabled={sharing}
-          onChange={(event) => {
-            // Immediately remove the old image and both actions on a privacy change.
-            setImage(undefined)
-            setHelp(false)
-            setFailed(false)
-            setHideNames(event.target.checked)
-          }}
-        />
-        보내는 이와 받는 이 가리기
-      </label>
+      {fixedHideNames === undefined && (
+        <label className="audience">
+          <input
+            type="checkbox"
+            checked={hideNames}
+            disabled={sharing}
+            onChange={(event) => {
+              // Immediately remove the old image and both actions on a privacy change.
+              setImage(undefined)
+              setFailed(false)
+              setHideNames(event.target.checked)
+            }}
+          />
+          보내는 이와 받는 이 가리기
+        </label>
+      )}
       <p className="fine" role="status">
         {hideNames ? '본문에 적은 이름은 그대로 보여요.' : '이름과 본문이 모두 보여요.'}
         {image?.reflowed && ' 한 장에 맞춰 줄바꿈을 줄였어요.'}
       </p>
-      <div className="share-actions">
-        {failed ? (
-          <button
-            type="button"
-            className="action primary"
-            onClick={() => {
-              setFailed(false)
-              setRetry((n) => n + 1)
-            }}
-          >
-            <RotateCcw /> 다시 시도
-          </button>
-        ) : image ? (
-          <>
-            <a
-              className={'action ' + (image.share ? 'secondary' : 'primary')}
-              href={image.url}
-              download={imageName}
-              onClick={() => setHelp(true)}
-            >
-              <Download /> 이미지 저장
-            </a>
-            {image.share && (
-              <button className="action primary" type="button" onClick={share} disabled={sharing}>
-                <Share2 /> 이미지 공유
-              </button>
-            )}
-          </>
-        ) : (
-          <button type="button" disabled className="action primary" aria-busy="true">
-            이미지 준비 중…
-          </button>
-        )}
-      </div>
-      {image && help && (
-        <p role="status" className="save-help">
-          저장이나 공유가 안 되면{' '}
-          <a href={image.url} target="_blank" rel="noopener">이미지를 열어</a> 길게 눌러 주세요.
-        </p>
-      )}
+      <ImageActions
+        key={String(hideNames)}
+        source={{ kind: 'letter', letter, hideNames }}
+        image={image}
+        failed={failed}
+        retry={() => {
+          setFailed(false)
+          setRetry((n) => n + 1)
+        }}
+        sharing={sharing}
+        setSharing={setSharing}
+      />
     </Dialog>
   )
 }

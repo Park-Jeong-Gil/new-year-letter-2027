@@ -93,3 +93,58 @@ dialog.image-sheet .modal-body {
     gap: 5px;
   }
 }
+
+.image-sheet .letter-print + .fine {
+  margin-top: 12px;
+}
+.browser-help .save-help {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.browser-help button {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 7px 2px;
+}
+.browser-help input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #b68850;
+}
+.fortune .share-actions {
+  margin-top: 14px;
+}
+.save-fortune .chrome-save {
+  white-space: nowrap;
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+.share-actions .chrome-save.secondary {
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+.chrome-save.secondary svg {
+  display: none;
+}
+@media (max-width: 380px) {
+  .chrome-save svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  .image-sheet:has(.browser-help) .letter-print {
+    width: min(100%, max(170px, calc(80dvh - 252px)));
+  }
+  dialog.fortune.result:has(.browser-help) {
+    width: min(calc(100% - 28px), 488px, max(285px, calc(75dvh - 135px)));
+  }
+}
+@media (max-width: 340px) and (orientation: portrait) {
+  .browser-help .save-help {
+    font-size: 12px;
+  }
+}

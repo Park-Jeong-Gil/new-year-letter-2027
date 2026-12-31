@@ -41,3 +41,5 @@ export async function prepareFonts(timeout = 8000) {
   }
   for (const face of loaded) document.fonts.add(face)
 }
+
+export const initialFonts = prepareFonts()
