@@ -4,6 +4,7 @@ import { Dialog } from './Dialogs'
 import type { Inbox } from './inbox'
 import { messageOf } from './letters'
 import { ReadCard } from './ReadCard'
+import { useStartMusic } from './BackgroundMusic'
 import ram from './ram.svg'
 import './inbox.css'
 
@@ -19,6 +20,7 @@ export function LetterRack({
   remove: (key: string) => void
 }) {
   const { cards, warning } = inbox
+  const startMusic = useStartMusic()
   const [selected, setSelected] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState('')
@@ -61,6 +63,7 @@ export function LetterRack({
                     type="button"
                     className="saved-envelope"
                     onClick={(event) => {
+                      startMusic()
                       previous.current = event.currentTarget
                       setNotice('')
                       setSelected(card.key)

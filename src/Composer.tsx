@@ -47,7 +47,7 @@ import { cardKey, loadInbox, receive, removeCard, shelf } from './inbox'
 import { countAction } from './analytics'
 import { CommunityCounts } from './CommunityCounts'
 import { Dialog, Share } from './Dialogs'
-import { MusicButton } from './BackgroundMusic'
+import { MusicButton, useStartMusic } from './BackgroundMusic'
 import { prepareFonts } from './fonts'
 import { fitEditor } from './viewport'
 import { fitNameInputs } from './nameFit'
@@ -108,6 +108,7 @@ const status: Partial<Record<Phase, string>> = {
 }
 
 export function Composer({ incoming }: { incoming?: Letter }) {
+  const startMusic = useStartMusic()
   const [phase, setPhase] = useState<Phase>(() => {
     if (incoming) return motion.matches ? 'read' : 'perched'
     return motion.matches ? 'write' : 'intro'
@@ -318,6 +319,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     submit(true)
   }
   function recommend() {
+    startMusic()
     if (body && body !== suggestions[id]) setUndo({ body, id })
     const pick = shuffle(tone, body === suggestions[id] ? id : undefined)
     setId(pick)
@@ -415,7 +417,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                   value={from}
                   autoComplete="off"
                   maxLength={160}
+                  onClick={startMusic}
                   onChange={(e) => {
+                    startMusic()
                     setFrom(e.target.value)
                     setError('')
                   }}
@@ -442,7 +446,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
                     value={to}
                     autoComplete="off"
                     maxLength={160}
+                    onClick={startMusic}
                     onChange={(e) => {
+                      startMusic()
                       setTo(e.target.value)
                       setError('')
                     }}
@@ -460,7 +466,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               aria-invalid={count > bodyLimit}
               aria-describedby="count form-error"
               placeholder="새해 인사를 적어 주세요."
+              onClick={startMusic}
               onChange={(e) => {
+                startMusic()
                 setBody(e.target.value)
                 setError('')
               }}
@@ -531,6 +539,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               className="small skip"
               onClick={() => {
                 if (incoming) {
+                  startMusic()
                   setPhase('read')
                 } else {
                   setSending(false)
@@ -560,7 +569,10 @@ export function Composer({ incoming }: { incoming?: Letter }) {
             type="button"
             className="call"
             disabled={!live}
-            onClick={() => setPhase(phase === 'perched' ? 'flying' : 'opening')}
+            onClick={() => {
+              if (phase === 'landed') startMusic()
+              setPhase(phase === 'perched' ? 'flying' : 'opening')
+            }}
           >
             <span className="action primary">
               {phase === 'perched' ? (
