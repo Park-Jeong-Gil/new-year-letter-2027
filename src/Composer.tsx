@@ -46,7 +46,8 @@ import { TonePicker } from './TonePicker'
 import { cardKey, loadInbox, receive, removeCard, shelf } from './inbox'
 import { countAction } from './analytics'
 import { CommunityCounts } from './CommunityCounts'
-import { Dialog, Share } from './Dialogs'
+import { Dialog, ImageButton, Share } from './Dialogs'
+import { SaveLetter } from './SaveLetter'
 import { MusicButton, useStartMusic } from './BackgroundMusic'
 import { prepareFonts } from './fonts'
 import { fitEditor } from './viewport'
@@ -119,6 +120,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
   const [skipIntro, setSkipIntro] = useState(false)
   const [reduced, setReduced] = useState(motion.matches)
   const [dialog, setDialog] = useState<'share' | 'help' | 'inbox' | null>(null)
+  const [exportLetter, setExportLetter] = useState<Letter>()
   const [inbox, setInbox] = useState(loadInbox)
   const opened = useRef<Letter | undefined>(undefined)
   const completed = useRef<string | undefined>(undefined)
@@ -200,6 +202,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     if (previous.current !== incoming) {
       previous.current = incoming
       opened.current = undefined
+      setExportLetter(undefined)
       setDialog(null)
       setSending(false)
       setPhase(incoming ? (still ? 'read' : 'perched') : still ? 'write' : 'returning')
@@ -279,7 +282,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     setPhase(still ? 'write' : 'returning')
   }, [still])
   useEffect(() => {
-    if (dialog || isWriting) return
+    if (dialog || isWriting || exportLetter) return
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       if (phase === 'intro') setSkipIntro(true)
@@ -287,7 +290,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [phase, isWriting, incoming, goBack, dialog])
+  }, [phase, isWriting, incoming, goBack, dialog, exportLetter])
 
   function submit(send: boolean) {
     const validations = [
@@ -522,6 +525,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
           {reading && !incoming && (
             <span className="preview-label"><Eye aria-hidden="true" /> 미리보기</span>
           )}
+          {reading && <ImageButton open={() => setExportLetter(letter)} />}
           {(isWriting || (reading && incoming)) && inboxButton}
           {isWriting && (
             <button
@@ -642,6 +646,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {dialog === 'inbox' && (
         <LetterRack
           inbox={inbox}
+          openImage={setExportLetter}
           remove={(key) => setInbox(removeCard(key))}
           close={() => setDialog(null)}
         />
@@ -649,6 +654,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       {dialog === 'share' && !incoming && (
         <Share
           link={letterUrl(letter, location.origin)}
+          openImage={() => setExportLetter(letter)}
           sender={letter.from}
           recipient={letter.to}
           flying={journey}
@@ -665,6 +671,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
           }}
         />
       )}
+      {exportLetter && <SaveLetter letter={exportLetter} close={() => setExportLetter(undefined)} />}
       {dialog === 'help' && (
         <Dialog title="연하장 보내는 법" close={() => setDialog(null)}>
           <ol>
@@ -685,6 +692,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
             <li>
               링크를 복사하거나 공유하면 ‘내 새해 운세 뽑기’가 보여요. 복주머니를 고르고 운세를 이미지로
               저장해 보세요.
+            </li>
+            <li>
+              미리보기와 받은 편지에서 ‘이미지 저장’을 누르면 이름을 가리고 연하장을 간직할 수 있어요.
             </li>
             <li>
               다른 분이 보낸 연하장은 ‘받은 편지’에서 다시 읽을 수 있어요. 이 브라우저에만 남고 사이트

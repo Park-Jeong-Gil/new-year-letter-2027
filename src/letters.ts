@@ -99,6 +99,10 @@ const segmenter =
   typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('ko', { granularity: 'grapheme' })
     : undefined
+export function characters(text: string) {
+  return segmenter ? Array.from(segmenter.segment(text), (part) => part.segment) : [...text]
+}
+
 export const nameLimit = 15
 export function longName(name: string) {
   return countCharacters(name.normalize().trim()) >= 10
@@ -108,7 +112,7 @@ export function longName(name: string) {
 // The original name stays intact on the card and in its link.
 export function envelopeLines(name: string) {
   if (!longName(name)) return [name]
-  const chars = segmenter ? Array.from(segmenter.segment(name), (part) => part.segment) : [...name]
+  const chars = characters(name)
   const middle = Math.ceil(chars.length / 2)
   let split = middle
   for (let d = 0; d <= Math.floor(chars.length / 6); d++) {

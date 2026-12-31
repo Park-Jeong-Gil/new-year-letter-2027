@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Trash2 } from 'lucide-react'
-import { Dialog } from './Dialogs'
+import { Dialog, ImageButton } from './Dialogs'
 import type { Inbox } from './inbox'
-import { messageOf } from './letters'
+import { messageOf, type Letter } from './letters'
 import { ReadCard } from './ReadCard'
 import { useStartMusic } from './BackgroundMusic'
 import ram from './ram.svg'
@@ -13,10 +13,12 @@ const day = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', d
 export function LetterRack({
   inbox,
   close,
+  openImage,
   remove,
 }: {
   inbox: Inbox
   close: () => void
+  openImage: (letter: Letter) => void
   remove: (key: string) => void
 }) {
   const { cards, warning } = inbox
@@ -122,9 +124,12 @@ export function LetterRack({
               </button>
             </div>
           ) : (
-            <button className="discard" type="button" onClick={() => setConfirming(true)}>
-              <Trash2 /> 편지 지우기
-            </button>
+            <div className="keepsake-actions">
+              <ImageButton open={() => openImage(current.letter)} />
+              <button className="discard" type="button" onClick={() => setConfirming(true)}>
+                <Trash2 /> 편지 지우기
+              </button>
+            </div>
           )}
         </div>
       )}
