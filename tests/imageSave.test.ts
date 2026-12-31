@@ -11,7 +11,7 @@ const origin = 'https://new-year-letter-2027.vercel.app'
 const sample: Letter = { id: 'w1', from: '한별', to: '다온', body: '따뜻한 새해\n복 많이 받으세요 🌸' }
 
 test('Kakao download modes do not affect regular browsers', () => {
-  assert.equal(saveMode('Android 15; wv) Mobile Safari KAKAOTALK 26.1.0 (INAPP)'), 'chrome')
+  assert.equal(saveMode('Android 15; wv) Mobile Safari KAKAOTALK 26.1.0 (INAPP)'), 'android')
   assert.equal(saveMode('iPhone; CPU iPhone OS 18_1 Mobile/15E148 KakaoTalk/26.1.0'), 'ios')
   assert.equal(saveMode('Linux; Android 15 Chrome/135 Mobile Safari/537.36'), 'download')
   assert.equal(saveMode('AppleWebKit iPhone Mobile Safari'), 'download')

@@ -97,16 +97,22 @@ dialog.image-sheet .modal-body {
 .image-sheet .letter-print + .fine {
   margin-top: 12px;
 }
+.upload-notice.save-help,
 .browser-help .save-help {
   font-size: 13px;
   line-height: 1.55;
 }
-.browser-help button {
+.browser-help a,
+.browser-help button,
+.upload-notice button {
   color: inherit;
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
   padding: 7px 2px;
+}
+.upload-notice button {
+  margin-block: -7px;
 }
 .browser-help input {
   display: block;
@@ -120,30 +126,57 @@ dialog.image-sheet .modal-body {
 .fortune .share-actions {
   margin-top: 14px;
 }
-.save-fortune .chrome-save {
-  white-space: nowrap;
-  font-size: clamp(13px, 3.7vw, 16px);
-}
-.share-actions .chrome-save.secondary {
-  font-size: clamp(13px, 3.7vw, 16px);
-}
-.chrome-save.secondary svg {
-  display: none;
-}
-@media (max-width: 380px) {
-  .chrome-save svg {
-    display: none;
-  }
+.browser-help a svg {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
 }
 @media (orientation: portrait) {
+  .image-sheet:has(.upload-notice) .letter-print {
+    width: min(100%, max(170px, calc(80dvh - 229px)));
+  }
   .image-sheet:has(.browser-help) .letter-print {
-    width: min(100%, max(170px, calc(80dvh - 252px)));
+    width: min(100%, max(160px, calc(80dvh - 270px)));
+  }
+  dialog.fortune.result:has(.upload-notice) {
+    width: min(calc(100% - 28px), 488px, max(285px, calc(75dvh - 116px)));
   }
   dialog.fortune.result:has(.browser-help) {
-    width: min(calc(100% - 28px), 488px, max(285px, calc(75dvh - 135px)));
+    width: min(calc(100% - 28px), 488px, max(285px, calc(75dvh - 150px)));
   }
 }
-@media (max-width: 340px) and (orientation: portrait) {
+@media (min-width: 540px) and (max-height: 460px) and (orientation: landscape) {
+  dialog.fortune.result:has(.browser-help, .upload-notice) {
+    width: min(calc(100% - 28px), 610px);
+  }
+  dialog.result:has(.browser-help, .upload-notice) .blessing {
+    display: grid;
+    grid-template-columns: min(42%, calc(75dvh - 22px)) minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    column-gap: 12px;
+  }
+  dialog.result .fortune-print {
+    grid-row: span 2;
+  }
+  dialog.result .save-fortune,
+  dialog.result .share-actions {
+    align-self: end;
+  }
+  dialog.result p.save-help {
+    align-self: start;
+  }
+  dialog.fortune.result:has(.browser-help, .upload-notice) .close {
+    background: #fff9ec;
+    top: 0;
+    right: 0;
+  }
+  .image-sheet:has(.browser-help) .modal-body {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 375px) {
+  .upload-notice.save-help,
   .browser-help .save-help {
     font-size: 12px;
   }

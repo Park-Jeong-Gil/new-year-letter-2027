@@ -49,7 +49,7 @@ export function decodeSave(url: URL): PrintSource | null {
 
 export function saveMode(userAgent: string) {
   if (!isKakaoTalk(userAgent)) return 'download'
-  return /Android/i.test(userAgent) ? 'chrome' : 'ios'
+  return /Android/i.test(userAgent) ? 'android' : 'ios'
 }
 
 // Called only with an app-generated URL, never with a redirect parameter.

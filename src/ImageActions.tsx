@@ -3,8 +3,10 @@ import { ArrowLeft, Download, ExternalLink, RotateCcw, Share2 } from 'lucide-rea
 import { countAction } from './analytics'
 import { chromeIntent, saveMode, saveUrl, type PrintSource } from './imageSave'
 import { imageName } from './letterPrint'
+import { lifetimeSeconds } from './download'
+import { useImageDownload } from './useImageDownload'
 
-export type PreparedImage = { url: string; share?: ShareData }
+export type PreparedImage = { url: string; png: Blob | string; share?: ShareData }
 
 // Kakao iOS handles data: downloads. Keep the large base64 string out of
 // other browsers and use the same URL for preview and download.
@@ -19,7 +21,7 @@ export async function previewUrl(image: Blob | string) {
   })
 }
 
-function BrowserHelp({ link, android }: { link: string; android: boolean }) {
+function BrowserHelp({ link, android, failed }: { link: string; android: boolean; failed?: boolean }) {
   const [status, setStatus] = useState<'copied' | 'manual'>()
   async function copy() {
     try {
@@ -39,7 +41,14 @@ function BrowserHelp({ link, android }: { link: string; android: boolean }) {
           <>아래 주소를 길게 눌러 복사한 뒤 {browser}에서 열어 주세요.</>
         ) : (
           <>
-            {android ? 'Chrome이 열리지 않으면 ' : '저장이 안 되면 '}
+            {android ? (
+              <>
+                {failed ? '카톡에서 저장을 준비하지 못했어요.' : '다른 브라우저에서 저장할 수 있어요.'}
+                <br />
+                <a href={chromeIntent(link)}><ExternalLink /> Chrome에서 저장</a>
+                {' · '}
+              </>
+            ) : '저장이 안 되면 '}
             <button type="button" onClick={copy}>저장 주소 복사</button>
           </>
         )}
@@ -66,7 +75,10 @@ export function ImageActions({ source, image, failed, retry, back, sharing, setS
   const [help, setHelp] = useState(false)
   const fortune = source.kind === 'fortune'
   const mode = saveMode(navigator.userAgent)
-  const link = image && mode !== 'download' ? saveUrl(source, location.origin) : ''
+  const { download, anchor, status, start } = useImageDownload()
+  const android = mode === 'android'
+  const fallback = (android && status === 'failed') || (mode !== 'download' && help)
+  const link = image && fallback ? saveUrl(source, location.origin) : ''
   const filename = fortune ? '2027-새해운세-' + source.card.reading[0] + '.png' : imageName
   const saveClass = 'action ' + (image?.share ? 'secondary' : 'primary')
   async function share() {
@@ -92,17 +104,34 @@ export function ImageActions({ source, image, failed, retry, back, sharing, setS
         )}
         {image ? (
           <>
-            {mode === 'chrome' ? (
-              <a className={saveClass + ' chrome-save'} href={chromeIntent(link)}>
-                <ExternalLink /> Chrome에서 저장
-              </a>
+            {android && !download ? (
+              <button
+                type="button"
+                className={saveClass}
+                disabled={status === 'pending' || sharing}
+                aria-busy={status === 'pending'}
+                onClick={() => {
+                  setHelp(false)
+                  void start(image.png, setSharing)
+                }}
+              >
+                <Download />
+                {status === 'pending' ? '저장 준비 중…' : status === 'failed' ? '저장 다시 시도' : '이미지 저장'}
+              </button>
             ) : (
               <a
+                ref={anchor}
                 className={saveClass}
-                href={image.url}
+                href={download?.href ?? image.url}
                 download={filename}
-                onClick={() => {
-                  setHelp(true)
+                referrerPolicy="no-referrer"
+                onClick={(event) => {
+                  if (download && Date.now() >= download.until) {
+                    event.preventDefault()
+                    void start(image.png, setSharing)
+                    return
+                  }
+                  if (!download) setHelp(true)
                   if (fortune) countAction('save')
                 }}
               >
@@ -125,8 +154,19 @@ export function ImageActions({ source, image, failed, retry, back, sharing, setS
           </button>
         )}
       </div>
-      {link && (mode === 'chrome' || help) ? (
-        <BrowserHelp key={link} link={link} android={mode === 'chrome'} />
+      {link ? (
+        <BrowserHelp key={link} link={link} android={android} failed={status === 'failed'} />
+      ) : android && image ? (
+        <p className="save-help upload-notice" role="status">
+          {download ? (
+            <>
+              다운로드를 요청했어요.{' '}
+              <button type="button" onClick={() => setHelp(true)}>저장이 안 되나요?</button>
+            </>
+          ) : status === 'pending' ? '이미지를 전송하고 있어요.' : (
+            <>저장을 누르면 이미지를 서버에 {lifetimeSeconds}초간 보관해요.</>
+          )}
+        </p>
       ) : image && help && (
         <p role="status" className="save-help">
           {fortune ? '저장이 안 되면 ' : '저장이나 공유가 안 되면 '}

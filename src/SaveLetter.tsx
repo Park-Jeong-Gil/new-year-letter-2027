@@ -35,7 +35,7 @@ export function SaveLetter({ letter, close, fixedHideNames }: Props) {
         if (url.startsWith('blob:')) URL.revokeObjectURL(url)
         return
       }
-      setImage({ url, share: imageShare(blob, navigator), reflowed })
+      setImage({ url, png: blob, share: imageShare(blob, navigator), reflowed })
     }
     void prepare()
       .catch(() => {

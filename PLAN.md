@@ -93,7 +93,7 @@
 
 ## 4. 공개 전 확인할 일
 
-연하장과 운세는 브라우저에서 처리한다. [익명 이용 통계](README.md#이용-통계)에만 Vercel 함수와 Upstash 무료 저장소를 쓴다. [Hobby 사용량 기준](https://vercel.com/docs/plans/hobby)을 공개 전에 확인한다.
+연하장과 운세는 브라우저에서 만든다. [익명 이용 통계](README.md#이용-통계)와 [Android 카카오톡 임시 다운로드](README.md#android-카카오톡-임시-다운로드)에 Vercel 함수와 Upstash 무료 저장소를 쓴다. 임시 이미지는 저장을 요청한 경우에만 60초간 보관한다. [Hobby 사용량 기준](https://vercel.com/docs/plans/hobby)을 공개 전에 확인한다.
 
 - [x] 로컬 배포용 빌드, 링크 검증과 문구 선택 테스트
 - [x] 보관함 중복 방지, 다시 읽기, 개별 삭제와 취소, 저장소 차단 시 원문 읽기

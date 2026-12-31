@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ImageActions, previewUrl } from './ImageActions'
+import { ImageActions, previewUrl, type PreparedImage } from './ImageActions'
 import type { Draw } from './fortunes'
 import { fortuneImages } from './fortuneImage'
 
 export function SaveFortune({ sender, card, back }: { sender: string; card: Draw; back?: () => void }) {
-  const [url, setUrl] = useState('')
+  const [print, setPrint] = useState<PreparedImage>()
+  const url = print?.url
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const [category, title, forecast, tip] = card.reading
@@ -22,7 +23,7 @@ export function SaveFortune({ sender, card, back }: { sender: string; card: Draw
           return
         }
         if (src.startsWith('blob:')) objectUrls.push(src)
-        setUrl(src)
+        setPrint({ url: src, png: image })
       }
     }
     prepare().catch(() => {
@@ -55,7 +56,8 @@ export function SaveFortune({ sender, card, back }: { sender: string; card: Draw
       <ImageActions
         source={{ kind: 'fortune', sender, card }}
         back={back}
-        image={url ? { url } : undefined}
+        key={url?.startsWith('blob:') ? url : 'fortune'}
+        image={print}
         failed={failed}
         retry={() => {
           setFailed(false)
