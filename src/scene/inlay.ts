@@ -2,9 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { part, type XYZ } from './shapes'
 
-export { nacre } from './finish'
-
-// Build static groups once. Repeated tiles, gold wires and woodwork share
+// Build static groups once. Repeated tiles, shell lines and woodwork share
 // a draw call per material, while moving parts stay separate in the scene.
 export function batch(group: T.Group) {
   group.updateWorldMatrix(true, true)
@@ -55,4 +53,26 @@ export function surface(
 
 export function samples(count: number, fn: (t: number) => XYZ) {
   return Array.from({ length: count + 1 }, (_, i) => fn(i / count))
+}
+
+// Brushstroke cut along a path. Ribbons have a continuous mitre and
+// can narrow to a hairline at either end without hundreds of tiny tubes.
+export function ribbon(
+  parent: T.Group,
+  material: T.Material,
+  path: T.Vector2[],
+  z: number,
+  width: number | ((t: number) => number),
+) {
+  const n = path.length - 1
+  const dir = new T.Vector2()
+  surface(parent, material, n, 1, (u, v): XYZ => {
+    const i = Math.round(n * u)
+    const p = path[i]
+    dir.subVectors(path[Math.min(i + 1, n)], path[Math.max(i - 1, 0)]).normalize()
+    // Pressure follows distance on the drawing, not camera pixels.
+    const drag = Math.sin(0.27 * p.x + 0.136 * p.y) + 0.57 * Math.cos(0.72 * p.x - 0.33 * p.y)
+    const w = (v - 0.5) * (typeof width === 'number' ? width : width(u)) * (1 + 0.28 * drag)
+    return [p.x - dir.y * w, p.y + dir.x * w, z]
+  })
 }

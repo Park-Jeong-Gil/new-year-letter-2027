@@ -6,12 +6,12 @@ import { bags, draw, readings } from '../src/fortunes.ts'
 import { giftFlight, makePouch, pouchRow } from '../src/scene/pouches.ts'
 import { release } from '../src/scene/shapes.ts'
 
-test('each motif draws a fortune from its own five readings', () => {
+test('each motif draws a fortune from its own eight readings', () => {
   const categories = { 솔잎: '성장운', 매화: '인연운', 구름: '기회운' }
   const titles = new Set<string>()
   for (const bag of bags) {
     const pool = readings[bag.name]
-    assert.equal(pool.length, 5)
+    assert.equal(pool.length, 8)
     const card = draw(bag)
     assert.equal(card.bag, bag)
     assert.ok(pool.some((entry) => entry === card.reading))
@@ -22,7 +22,7 @@ test('each motif draws a fortune from its own five readings', () => {
       titles.add(title)
     }
   }
-  assert.equal(titles.size, 15)
+  assert.equal(titles.size, 24)
 })
 
 test('the envelope leaves the frame before the magpie returns with the red pouch', () => {

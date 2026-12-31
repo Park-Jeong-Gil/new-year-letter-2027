@@ -4,9 +4,11 @@ dialog.share-sheet {
   border: 1px solid #976137;
   outline: 3px double #c49c61;
   outline-offset: -9px;
-  background: #fffaef;
+  background:
+    linear-gradient(#fffbf1b8, #fffbf1b8),
+    #fffbf1 url('./hanji.webp') center/cover;
   max-height: calc(100dvh - 24px);
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 dialog.fortune::backdrop,
 dialog.share-sheet::backdrop {
@@ -15,9 +17,6 @@ dialog.share-sheet::backdrop {
 }
 dialog.fortune {
   width: min(calc(100% - 22px), 542px);
-  background:
-    url('./plum-inlay.svg') center 13px / 118px auto no-repeat,
-    radial-gradient(ellipse at top, #fffef6 22%, #fff7e8 80%, #f4e2c2);
 }
 dialog.fortune .close,
 dialog.share-sheet .close {
@@ -53,15 +52,10 @@ dialog.fortune .modal-body {
   color: #162b25;
   letter-spacing: -0.014em;
 }
-.blessing .choose-line,
-.blessing .forecast,
-.one-thing p {
-  font: 400 clamp(15px, 3.9vw, 18px)/1.75 var(--letter);
+.blessing .choose-line {
+  font: 400 clamp(14px, 3.5vw, 16px)/1.65 var(--letter);
   color: #413024;
   text-wrap: balance;
-}
-.blessing .choose-line {
-  font-size: clamp(14px, 3.5vw, 16px);
   max-width: 95%;
   margin: 9px auto;
 }
@@ -74,12 +68,13 @@ dialog.fortune .modal-body {
 .pouch {
   width: 100%;
   height: auto;
-  overflow: visible;
+  display: block;
+  aspect-ratio: 1;
   filter: drop-shadow(0 5px 2px #592a181f) drop-shadow(0 10px 7px #63270a21);
 }
 .pouches button {
   padding: 0 0 7px;
-  font: 700 clamp(16px, 4.8vw, 20px)/1.4 var(--serif);
+  font: 400 clamp(20px, 5.7vw, 25px)/1.2 var(--hand);
   color: #402c20;
   perspective: 600px;
 }
@@ -122,77 +117,117 @@ dialog.fortune .modal-body {
   width: 16px;
   height: 16px;
 }
-.gifted {
-  font: 700 clamp(15px, 3.9vw, 18px)/1.65 var(--serif);
-  margin-top: 7px;
-  color: #924625;
+dialog.fortune.result {
+  max-width: none;
+  width: min(calc(100% - 28px), 488px, max(285px, calc(75dvh - 84px)));
+  border: none;
+  outline: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.result .pouch {
-  width: clamp(76px, 15vh, 115px);
-  margin: 10px auto 0;
-  transform-origin: 50% 50%;
-  animation: unwrap 0.46s ease-out;
+dialog.result::backdrop {
+  background: #182a2b91;
+  backdrop-filter: blur(6px);
 }
-.result .ink-heading {
-  margin-top: 0;
+dialog.fortune.result .modal-body {
+  padding: 0;
+}
+dialog.fortune.result .close {
+  top: clamp(6px, 2.4vw, 13px);
+  right: clamp(6px, 2.4vw, 13px);
+  width: 40px;
+  height: 40px;
+  color: #322c26;
+}
+dialog.result .close:hover {
+  background: #fff9ebca;
+}
+.fortune-print {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 3 / 4;
+  container-type: inline-size;
+  background: #fffbf1 url('./fortune-wash.webp') center / cover;
+  box-shadow: 0 6px 10px #170f0e30;
+}
+.fortune-png {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The reading stays accessible while preparing the PNG and if canvas is disabled. */
+.fortune-copy {
+  padding: 7.5% 9% 15%;
+  font: 400 4.2cqw/1.25 var(--letter);
   text-wrap: balance;
-  font-size: clamp(29px, 9.3vw, 49px);
+}
+.fortune-copy .year {
+  font-size: 4cqw;
+}
+.fortune-copy .pouch {
+  width: 27cqw;
+  margin: 2cqw auto 3cqw;
+}
+.fortune-copy .ink-heading {
+  font-size: 10.3cqw;
+  margin: 3cqw auto 2cqw;
+}
+.fortune-copy p {
+  font: 400 5.4cqw/1.27 var(--hand);
+  color: #292925;
+  margin: 0;
+}
+.fortune-copy p:first-of-type {
+  min-height: 26cqw;
+  display: grid;
+  place-items: center;
+}
+.fortune-copy strong {
+  display: block;
+  margin: 3.3cqw auto;
+  font: 700 3.7cqw/1 var(--serif);
+  color: #964325;
+}
+.fortune-copy p:last-child {
+  font-size: 4.8cqw;
 }
 .save-fortune {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1.16fr;
+  gap: clamp(7px, 2.6vw, 12px);
+  margin-top: 14px;
 }
 .save-fortune .action {
-  border-radius: 2px;
+  min-width: 0;
+  font-size: clamp(14px, 4vw, 16px);
+  border-radius: 1px;
+  gap: 6px;
+  text-decoration: none;
+}
+.save-fortune .action svg {
+  width: 18px;
+}
+.save-fortune .action:focus-visible {
+  outline-offset: -5px;
 }
 .save-fortune .action:disabled {
   cursor: progress;
-  opacity: 0.72;
 }
-.save-fortune p[role] {
-  margin: 8px 0;
-  color: #63462a;
+.save-fortune .secondary {
+  background: #fff9ec;
+}
+.result p.save-help {
+  padding: 6px;
+  color: #fff9ec;
+  background: #122420da;
   font-size: 13px;
 }
-.save-fortune p a {
+.save-help a {
+  color: inherit;
   font-weight: 650;
-  color: var(--jade);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.result .fortune-nav {
-  justify-content: center;
-  margin-top: 6px;
-  padding: 0;
-  border: 0;
-}
-.result .forecast {
-  width: min(384px, 100%);
-  margin: 10px auto 18px;
-  font-size: clamp(16px, 4.5vw, 19px);
-}
-.one-thing {
-  padding: 11px 34px 12px 15px;
-  background: #eddfc456;
-  border-block: 1px solid #d1b387;
-  position: relative;
-  text-align: left;
-}
-.one-thing span {
-  font-size: 13px;
-  font-weight: 650;
-  color: #8c3b1a;
-}
-.one-thing p {
-  margin: 5px 0 0;
-  font-size: clamp(14px, 4vw, 16px);
-  text-wrap: pretty;
-}
-.one-thing img {
-  width: 26px;
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  transform: rotate(6deg);
 }
 .fortune-invite {
   width: 100%;
@@ -201,7 +236,7 @@ dialog.fortune .modal-body {
   gap: 13px;
   margin: 6px 0 17px;
   padding: 6px 12px;
-  background: #f9ecd3;
+  background: #af7a3512;
   border-block: 1px solid #d5b888;
   font: 700 17px/1.4 var(--serif);
   color: #462d1a;
@@ -222,23 +257,13 @@ dialog.fortune .modal-body {
   }
 }
 .fortune-invite:hover {
-  background: #f6dfb5;
+  background: #af7a3521;
 }
 .fortune-invite .pouch {
   width: 45px;
 }
 .fortune-invite > svg:last-child {
   margin-left: auto;
-}
-@keyframes unwrap {
-  from {
-    opacity: 0.2;
-    transform: translateY(10px) rotate(-8deg) scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) rotate(0) scale(1);
-  }
 }
 @media (max-width: 360px) {
   .fortune-nav button {
@@ -257,70 +282,6 @@ dialog.fortune .modal-body {
   .pouches button:focus-visible .pouch {
     transform: none;
   }
-}
-.studio:has(.fortune, .share-sheet) > .toolbar {
-  visibility: hidden;
-}
-@media (max-height: 635px) {
-  dialog.fortune .modal-body {
-    padding-top: 38px;
-    padding-bottom: 11px;
-  }
-  .result .pouch {
-    width: 68px;
-    margin-top: 4px;
-  }
-  .result .forecast {
-    font-size: 16px;
-    line-height: 1.57;
-    margin: 5px auto 11px;
-  }
-  .result .gifted {
-    margin-top: 3px;
-    line-height: 1.4;
-  }
-  .save-fortune {
-    margin-top: 10px;
-  }
-  .one-thing p {
-    line-height: 1.5;
-  }
-  .one-thing {
-    padding-block: 8px;
-  }
-  .fortune-nav {
-    margin-top: 10px;
-    margin-bottom: 1px;
-    padding-top: 4px;
-  }
-}
-@media (max-height: 590px) {
-  dialog.fortune.result .modal-body {
-    padding-block: 22px 8px;
-  }
-  dialog.fortune.result {
-    background-position:
-      center -32px,
-      center;
-  }
-  .one-thing {
-    padding: 5px 10px 7px;
-  }
-  .one-thing img {
-    width: 21px;
-    top: 4px;
-  }
-  .result .pouch {
-    width: 60px;
-  }
-  .result .fortune-nav {
-    margin-top: 0;
-  }
-}
-
-.pouch {
-  display: block;
-  aspect-ratio: 160/178;
 }
 dialog.share-sheet::backdrop,
 dialog.fortune::backdrop {
@@ -342,7 +303,7 @@ dialog.fortune.on-desk::backdrop {
   backdrop-filter: blur(0);
 }
 .departing .modal-body {
-  background: #fffaef;
+  background: #fffbf1 url('./hanji.webp') center/cover;
   border: 1px solid #976137;
   outline: 3px double #c49c61;
   outline-offset: -9px;
@@ -376,7 +337,7 @@ dialog.on-desk .modal-body {
   height: 100%;
   background:
     linear-gradient(180deg, #fff9ecb8 0%, #fff8e853 11%, #fff7e400 21%),
-    linear-gradient(0deg, #22140bd6, #29180800 19%);
+    linear-gradient(0deg, #050607d6, #05060700 19%);
   animation: arrive 0.56s ease both;
 }
 .on-desk .choose-title {
@@ -426,18 +387,16 @@ dialog.on-desk .modal-body {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  min-width: min(21vw, 99px);
-  padding: 0.35em 0.45em;
-  font-size: clamp(15px, 2.15dvh, 20px);
-  letter-spacing: 0.11em;
-  text-indent: 0.11em;
-  margin-top: clamp(6px, 1.55dvh, 16px);
-  color: #352417;
-  border: 1px solid #915e2a;
-  outline: 1px solid #c29c65;
-  outline-offset: -4px;
-  background: #fff6e1;
-  box-shadow: 0 4px 12px #2b140557;
+  min-width: min(20vw, 86px);
+  padding: 0.22em 0.6em 0.18em;
+  font-size: clamp(20px, 2.7dvh, 25px);
+  letter-spacing: 0.04em;
+  text-indent: 0.04em;
+  margin-top: clamp(6px, 1.5dvh, 16px);
+  color: #292925;
+  border: 1px solid #996d45;
+  background: #fff9ed url('./hanji.webp') center/cover;
+  box-shadow: 0 3px 8px #140b093a;
   transition:
     color 0.2s,
     background 0.2s;
@@ -467,7 +426,7 @@ dialog.on-desk .close {
   right: 12px;
   color: #fff8e5;
   font-size: 14px;
-  text-shadow: 0 1px 3px #261207;
+  text-shadow: 0 1px 3px #000;
 }
 dialog.result {
   animation: fortune-paper 0.46s cubic-bezier(0.17, 0.75, 0.27, 1) both;
@@ -502,7 +461,7 @@ dialog.result:has([data-pouch='2']) {
     inset-inline: 20px;
   }
   .on-desk .choose-line {
-    max-width: 265px;
+    max-width: 335px;
   }
   .on-desk .fortune-nav {
     left: 16px;
@@ -513,7 +472,7 @@ dialog.result:has([data-pouch='2']) {
   dialog.on-desk .modal-body {
     background:
       linear-gradient(180deg, #fff9ece0, #fff8e88c 18%, #fff4de00 34%),
-      linear-gradient(0deg, #22140bd6, #29180800 19%);
+      linear-gradient(0deg, #050607d6, #05060700 19%);
   }
 }
 @media (max-height: 570px) {
@@ -535,8 +494,8 @@ dialog.result:has([data-pouch='2']) {
     max-width: none;
   }
   .on-desk .pouches button span {
-    font-size: 14px;
-    padding-block: 5px;
+    font-size: 18px;
+    padding-block: 3px;
     min-width: 72px;
   }
 }

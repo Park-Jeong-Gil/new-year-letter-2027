@@ -1,0 +1,532 @@
+/* Letter faces only. The title, navigation and fortune cards keep their own type. */
+[data-tone='warm'] {
+  --hanji: #fffdf5;
+  --press: #b58949;
+  --rule: #d8b67b;
+  --letter: var(--hand);
+  --script-size: clamp(20px, 5.6vw, 24px);
+  --leading: 1.55;
+}
+[data-tone='casual'] {
+  --hanji: #ffe0df;
+  --press: #aa412c;
+  --rule: #dfa59e;
+  --letter: Gilwonok, MaruBuri, var(--serif);
+  --script-size: clamp(20px, 5.8vw, 26px);
+  --leading: 1.5;
+}
+[data-tone='formal'] {
+  --hanji: #e9fafb;
+  --press: #497168;
+  --rule: #c0d1c9;
+  --letter: KyoboHandwriting2020A, MaruBuri, var(--serif);
+  --script-size: clamp(20px, 5.55vw, 26px);
+  --leading: 1.65;
+}
+
+.impression {
+  pointer-events: none;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.9;
+}
+[data-tone='warm'] .impression {
+  aspect-ratio: 1194 / 400;
+  background-image: url('./morning-glory.webp');
+  mix-blend-mode: multiply;
+  opacity: 1;
+  align-self: end;
+  justify-self: start;
+}
+[data-tone='casual'] .impression {
+  aspect-ratio: 300 / 114;
+  margin-inline: auto;
+  background-image: url('./new-year-print.svg');
+}
+[data-tone='formal'] .impression {
+  display: none;
+}
+.studio:not(.live) .sheet,
+.archive .stored-paper {
+  position: relative;
+  background: var(--hanji) url('./hanji.webp') center / cover;
+  background-blend-mode: multiply;
+  outline: 1px solid var(--press);
+  outline-offset: -10px;
+}
+.studio:not(.live) .sheet:not([data-tone='warm']),
+.archive .stored-paper:not([data-tone='warm']) {
+  outline: 4px double var(--press);
+}
+.live .sheet .impression {
+  background: none;
+}
+
+form .name-field > input,
+form textarea,
+.letter .message,
+.letter .signature,
+.letter .recipient {
+  font-family: var(--letter);
+  font-weight: 400;
+}
+form .name-field > input,
+form textarea {
+  /* Keep focus at the same scale even on the most compact keyboard layout. */
+  font-size: clamp(16px, calc(var(--line) - 4px), var(--script-size));
+}
+form .name-field > input {
+  border-color: color-mix(in srgb, var(--press) 66%, #866243);
+}
+form textarea::placeholder {
+  color: #675044;
+}
+/* Let the vine share the bottom lines without taking space from the draft. */
+form[data-tone='warm'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+form[data-tone='warm'] .impression,
+form[data-tone='warm'] textarea {
+  grid-area: 2 / 1;
+}
+form[data-tone='warm'] .impression {
+  width: min(89%, calc(var(--rows) * var(--line) * 1.45));
+  margin-bottom: 6px;
+  opacity: 0.77;
+}
+form[data-tone='warm']:has(textarea:not(:placeholder-shown)) .impression {
+  opacity: 0.27;
+}
+form[data-tone='casual'] {
+  --print-space: 37px;
+  --line-trim: 3px;
+}
+form[data-tone='casual'] .impression {
+  position: absolute;
+  top: 33px;
+  inset-inline: 0;
+  height: 46px;
+}
+/* Give the print room without shifting the row of actions while selecting a tone. */
+form[data-tone='casual'] .names {
+  margin-top: var(--print-space);
+  margin-bottom: calc(var(--name-gap) - var(--print-space) + var(--rows) * var(--line-trim));
+}
+form[data-tone='casual'] textarea {
+  height: calc(var(--rows) * (var(--line) - var(--line-trim)));
+  line-height: calc(var(--line) - var(--line-trim));
+}
+
+.letter {
+  font-size: var(--script-size);
+  line-height: var(--leading);
+}
+.letter .message {
+  font-size: 1em;
+  line-height: inherit;
+  /* Reserve the closing and controls. Scroll long greetings by whole lines. */
+  max-height: clamp(3lh, 60svh - 220px, min(37svh, 15em));
+  max-height: round(down, clamp(3lh, 60svh - 220px, min(37svh, 15em)), 1lh);
+}
+.letter[data-tone='warm'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'year' 'title' 'recipient' 'message' 'closing';
+  padding-bottom: clamp(20px, 3svh, 32px);
+}
+.letter[data-tone='warm'] .year {
+  grid-area: year;
+}
+.letter[data-tone='warm'] h1 {
+  grid-area: title;
+  margin-bottom: 16px;
+}
+.letter[data-tone='warm'] .recipient {
+  grid-area: recipient;
+}
+.letter[data-tone='warm'] .message {
+  grid-area: message;
+  min-height: 3.1em;
+  margin-bottom: clamp(12px, 2.5svh, 28px);
+}
+.letter[data-tone='warm'] .impression {
+  grid-area: closing;
+  width: min(100%, 426px, 50svh);
+}
+.letter[data-tone='warm'] .signature {
+  grid-area: closing;
+  place-self: start end;
+  max-width: 51%;
+  margin-block: min(1em, 2svh) min(2.2em, 5svh);
+}
+.letter[data-tone='casual'] {
+  padding-top: clamp(28px, 4svh, 42px);
+}
+.letter[data-tone='casual'] .impression {
+  width: min(86%, 294px, 30svh);
+  margin-bottom: 13px;
+}
+.letter[data-tone='casual'] h1 {
+  font:
+    400 clamp(23px, 6.8vw, 36px)/1.35 Leeoksun,
+    var(--brush);
+  letter-spacing: 0;
+  color: #41251c;
+}
+.letter[data-tone='formal'] h1 {
+  font: 400 clamp(26px, 8.1vw, 44px)/1.35 var(--letter);
+  color: #1e413a;
+}
+.letter[data-tone='formal'] .year {
+  font: 400 1em/1.15 var(--letter);
+  color: #497168;
+}
+.letter[data-tone='formal'] .year::before,
+.letter[data-tone='formal'] .year::after {
+  border-color: #73998b;
+}
+.letter[data-tone='formal'] .recipient {
+  color: #254b41;
+}
+
+/* Only change the name row when the measured text cannot fit at 16px. */
+.names[data-layout] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.names[data-layout='solo'] > * {
+  grid-area: 1 / 1;
+}
+.names[data-layout='solo'] > div {
+  place-self: start end;
+}
+.names[data-layout='columns'] {
+  grid-template-columns: var(--sender-width) minmax(0, 1fr);
+}
+.names[data-layout]:not([data-layout='rows']) .name-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 24px 34px;
+  height: 58px;
+}
+.names[data-layout]:not([data-layout='rows']) .audience {
+  min-height: 24px;
+  height: 24px;
+}
+.names[data-layout='rows'] .name-field {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 6px;
+  height: 36px;
+}
+.names[data-layout='rows'] .audience {
+  min-height: 36px;
+}
+.announcement[data-long-name] h1 {
+  font-size: clamp(16px, 5.1vw, 32px);
+}
+.letter [data-long-name] {
+  text-wrap: balance;
+}
+.signature[data-long-name] span {
+  white-space: nowrap;
+}
+/* Long signatures get the full width above the vine, including during unfolding. */
+.letter[data-tone='warm'] .signature[data-long-name] {
+  grid-area: 5 / 1;
+  max-width: 100%;
+  margin-block: 0 4px;
+}
+.letter[data-tone='warm']:has(.signature[data-long-name]) .impression {
+  grid-area: 6 / 1;
+  width: min(64%, 210px);
+}
+
+@media (max-width: 600px) {
+  form[data-tone='casual'] {
+    --print-space: 32px;
+  }
+  form[data-tone='casual'] .impression {
+    top: 27px;
+    height: 38px;
+  }
+}
+@media (max-width: 362px) {
+  form .name-field > input {
+    font-size: 18px;
+  }
+}
+@media (max-height: 790px) {
+  form[data-tone='casual'] {
+    --print-space: 25px;
+  }
+  form[data-tone='casual'] .impression {
+    top: 26px;
+    height: 30px;
+  }
+}
+@media (max-height: 730px) {
+  form[data-tone='casual'] {
+    --print-space: 21px;
+    --line-trim: 1px;
+  }
+  form[data-tone='casual'] .impression {
+    top: 23px;
+    height: 25px;
+  }
+}
+@media (max-height: 730px) and (orientation: portrait) {
+  form[data-tone='casual'] {
+    padding-block: 34px 31px;
+  }
+  form[data-tone='casual'] .impression {
+    height: 29px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  form[data-tone='casual'] {
+    padding-block: 29px 25px;
+    --print-space: 18px;
+  }
+  form[data-tone='casual'] .impression {
+    height: 25px;
+    top: 20px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  form .impression {
+    display: none;
+  }
+  form[data-tone='casual'] {
+    --print-space: 0px;
+    --line-trim: 0px;
+  }
+  .letter[data-tone='casual'] .impression {
+    width: 34svh;
+    margin-bottom: 4px;
+  }
+}
+
+/* Keep the stationery centered above the software keyboard. The underlying
+   canvas keeps its full size, including during the keyboard animation. */
+.studio[data-keyboard] .editor {
+  top: var(--editor-y);
+  height: var(--editor-height);
+  bottom: auto;
+  /* Some landscape keyboards leave only 140px above the accessory bar. */
+  --editor-gap: clamp(2px, (var(--editor-height) - 140px) / 2, 15px);
+  padding-block: min(10px, var(--editor-gap)) var(--editor-gap);
+  container-type: size;
+}
+.studio[data-keyboard] .editor .page {
+  display: block;
+  height: auto;
+  flex: none;
+  margin: auto;
+}
+.studio[data-keyboard] .editor header,
+.studio[data-keyboard] > .toolbar {
+  display: none;
+}
+.studio[data-keyboard] form {
+  --line: clamp(27px, 8.4cqh, 36px);
+  --rows: 4;
+  padding-block: 25px 28px;
+}
+.studio[data-keyboard] .names {
+  --name-gap: 19px;
+}
+.studio[data-keyboard] form[data-tone='casual'] {
+  --print-space: 21px;
+  --line-trim: 1px;
+}
+.studio[data-keyboard] form[data-tone='casual'] .impression {
+  top: 20px;
+  height: 25px;
+}
+.studio[data-keyboard] .assist {
+  margin-top: 2px;
+}
+.studio[data-keyboard] .assist button,
+.studio[data-keyboard] .name-field,
+.studio[data-keyboard] .audience {
+  height: 38px;
+  min-height: 38px;
+}
+.studio[data-keyboard] .actions {
+  margin-top: 10px;
+}
+.studio[data-keyboard] .action {
+  min-height: 46px;
+}
+.studio[data-keyboard] .editor:has(.names[data-layout]) {
+  --editor-gap: clamp(2px, (var(--editor-height) - 250px) / 4, 15px);
+}
+.studio[data-keyboard] form:has(.names[data-layout]) {
+  padding-block: 16px;
+}
+.studio[data-keyboard] .names[data-layout] {
+  margin-bottom: 7px;
+}
+.studio[data-keyboard] form[data-tone='casual']:has(.names[data-layout]) {
+  --print-space: 26px;
+}
+.studio[data-keyboard] .names[data-layout='stack'] .name-field {
+  grid-template-rows: 22px 30px;
+  height: 52px;
+}
+/* Container queries measure the remaining space inside the editor padding. */
+@container (max-height: 315px) {
+  .studio[data-keyboard] form {
+    --rows: 3;
+  }
+}
+@container (max-height: 288px) {
+  .studio[data-keyboard] form {
+    --rows: 2;
+  }
+}
+@container (max-height: 260px) {
+  .studio[data-keyboard] form {
+    padding-block: 18px 20px;
+  }
+  .studio[data-keyboard] .names {
+    --name-gap: 8px;
+  }
+  .studio[data-keyboard] form[data-tone='casual'] {
+    --print-space: 0px;
+    --line-trim: 0px;
+  }
+  .studio[data-keyboard] form .impression {
+    display: none;
+  }
+  .studio[data-keyboard] .assist {
+    margin-top: 0;
+  }
+  .studio[data-keyboard] .actions {
+    margin-top: 4px;
+  }
+}
+@container (max-height: 226px) {
+  .studio[data-keyboard] form {
+    --rows: 1;
+  }
+  .studio[data-keyboard] .action {
+    min-height: 40px;
+  }
+}
+@container (max-height: 193px) {
+  .studio[data-keyboard] .assist {
+    display: none;
+  }
+}
+@container (max-height: 155px) {
+  .studio[data-keyboard] form {
+    padding-block: 12px 14px;
+  }
+  .studio[data-keyboard] .names {
+    --name-gap: 4px;
+  }
+}
+@container (max-height: 365px) {
+  .studio[data-keyboard] form[data-tone='casual']:has(.names[data-layout]) {
+    --print-space: 0px;
+  }
+  .studio[data-keyboard] form:has(.names[data-layout]) .impression {
+    display: none;
+  }
+}
+.studio[data-keyboard] form[data-compact] {
+  padding-block: 10px;
+}
+.studio[data-keyboard] form[data-compact] .assist {
+  display: none;
+}
+.studio[data-keyboard] form[data-compact] .actions {
+  margin-top: 4px;
+}
+.studio[data-keyboard] form[data-compact] .names[data-layout='stack'] .name-field {
+  grid-template-rows: 20px 27px;
+  height: 47px;
+}
+
+/* Short in-app browsers can leave less than 500px even before typing.
+   Keep the controls on screen and let only the body scroll. */
+@media (max-height: 525px) and (orientation: portrait) {
+  .studio:not([data-keyboard]) form:has(.names[data-layout]) {
+    --rows: 2;
+  }
+}
+@media (max-height: 680px) {
+  .read .letter:has([data-long-name]) .message {
+    margin: 8px 0 12px;
+    min-height: 2lh;
+    max-height: 3lh;
+  }
+}
+@media (max-height: 585px) {
+  .read:has([data-long-name]) {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .read .letter:has([data-long-name]) {
+    padding-block: 22px 18px;
+    font-size: clamp(18px, 3.7svh, 20px);
+  }
+  .read .letter:has([data-long-name]) h1 {
+    margin: 2px 0 10px;
+  }
+  .read .letter[data-tone='casual']:has([data-long-name]) .impression {
+    width: 23svh;
+    margin-bottom: 6px;
+  }
+  .read:has([data-long-name]) .after {
+    margin-top: 14px;
+  }
+  .read:has([data-long-name]) .action {
+    min-height: 44px;
+  }
+  .read:has([data-long-name]) .saved-state {
+    margin-top: 8px;
+    padding: 2px 7px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 505px) {
+  .read .letter:has([data-long-name]) .message {
+    max-height: 2lh;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .studio:not([data-keyboard]) form .names[data-layout] {
+    margin-bottom: 6px;
+  }
+  .read .letter:has([data-long-name]) {
+    padding-block: 14px;
+    line-height: 1.36;
+  }
+  .read .letter:has([data-long-name]) .year {
+    font-size: 13px;
+  }
+  .read .letter:has([data-long-name]) h1 {
+    font-size: 26px;
+    margin: 0 0 4px;
+  }
+  .read .letter:has([data-long-name]) .message {
+    margin: 4px 0;
+  }
+  .read .letter[data-tone='warm']:has(.signature[data-long-name]) .impression {
+    grid-area: closing;
+    width: min(28%, 120px);
+  }
+  .read .letter[data-tone='warm'] .signature[data-long-name] {
+    grid-area: closing;
+    max-width: 70%;
+  }
+  .read .letter[data-tone='casual']:has([data-long-name]) .impression {
+    width: 19svh;
+    margin-bottom: 4px;
+  }
+}

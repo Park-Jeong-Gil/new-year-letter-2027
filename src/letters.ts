@@ -80,6 +80,14 @@ export const suggestions: Record<Greeting, string> = {
   f10: '새해에도 하시는 일마다 순조롭게 이루어지길 바랍니다.\n올 한 해도 잘 부탁드립니다.',
 }
 
+// Preserve the selected stationery in the existing link format, including
+// when a sender writes every word and never requests a suggestion.
+const defaultGreeting: Record<Tone, Greeting> = { warm: 'w1', casual: 'c1', formal: 'f1' }
+
+export function greetingForTone(id: Greeting, tone: Tone) {
+  return greetings[id][0] === tone ? id : defaultGreeting[tone]
+}
+
 export function shuffle(tone: Tone, previous?: Greeting): Greeting {
   const options = (Object.keys(greetings) as Greeting[]).filter(
     (id) => greetings[id][0] === tone && id !== previous,
@@ -91,14 +99,36 @@ const segmenter =
   typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('ko', { granularity: 'grapheme' })
     : undefined
+export const nameLimit = 15
+export function longName(name: string) {
+  return countCharacters(name.normalize().trim()) >= 10
+}
+
+// Keep a natural space near the middle of the envelope label when possible.
+// The original name stays intact on the card and in its link.
+export function envelopeLines(name: string) {
+  if (!longName(name)) return [name]
+  const chars = segmenter ? Array.from(segmenter.segment(name), (part) => part.segment) : [...name]
+  const middle = Math.ceil(chars.length / 2)
+  let split = middle
+  for (let d = 0; d <= Math.floor(chars.length / 6); d++) {
+    const space = [middle - d, middle + d].find((i) => chars[i] === ' ')
+    if (space !== undefined) {
+      split = space
+      break
+    }
+  }
+  return [chars.slice(0, split).join('').trimEnd(), chars.slice(split).join('').trimStart()]
+}
+
 export function nameError(raw: string, required: boolean) {
   const value = raw.normalize().trim()
   if (!value) return required ? '보내는 이의 이름을 적어 주세요.' : ''
   if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value) || !/[^\p{Cf}\p{Mn}\s]/u.test(value)) {
     return '이름에 사용할 수 없는 문자가 있어요.'
   }
-  if (value.length > 160 || (segmenter ? [...segmenter.segment(value)] : [...value]).length > 12)
-    return '이름은 12자까지 적을 수 있어요.'
+  if (value.length > 160 || countCharacters(value) > nameLimit)
+    return `이름은 ${nameLimit}자까지 적을 수 있어요.`
   return ''
 }
 

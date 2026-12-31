@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["hnd1"],
+  "routes": [
+    {
+      "src": "^/$",
+      "has": [{ "type": "query", "key": "open", "value": "1" }],
+      "dest": "/letter.html"
+    }
+  ]
+}

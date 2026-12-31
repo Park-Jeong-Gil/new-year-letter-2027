@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X, Link, Share2, Check, Copy, ArrowLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { X, Link, Share2, MessageCircle, Check, Copy, ArrowLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
 import { bags, draw, type Draw } from './fortunes'
 import { SaveFortune } from './SaveFortune'
-import ram from './ram.svg'
+import { loadFortunePaper } from './fortuneImage'
+import { countAction } from './analytics'
+import { isKakaoTalk, kakaoCard, loadKakaoShare, type KakaoShare } from './kakaoShare'
 import './fortune.css'
+
+const kakaoKey = import.meta.env.VITE_KAKAO_JAVASCRIPT_KEY?.trim() ?? ''
+const templateId = Number(import.meta.env.VITE_KAKAO_TEMPLATE_ID)
+const kakaoConfigured = !!kakaoKey && Number.isSafeInteger(templateId) && templateId > 0
+
 export function Dialog({
   title,
   children,
@@ -20,16 +27,16 @@ export function Dialog({
   close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     return () => el.close()
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.scrollTop = 0
     const target =
-      el.querySelector<HTMLElement>('.skip, .blessing') ?? el.querySelector<HTMLElement>('.close')
+      el.querySelector<HTMLElement>('.skip, .blessing') ?? el.querySelector('h2')
     target?.focus({ preventScroll: true })
   }, [className, title])
   return (
@@ -56,10 +63,12 @@ export function Dialog({
         </>
       )}
       <div className="modal-body" inert={!!skip}>
+        <h2 id="dialog-title" tabIndex={-1}>
+          {title}
+        </h2>
         <button type="button" className="close" onClick={close} aria-label="닫기">
           <X />
         </button>
-        <h2 id="dialog-title">{title}</h2>
         {children}
       </div>
     </dialog>
@@ -87,11 +96,42 @@ export function Share({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')
+  const [copyFlash, setCopyFlash] = useState(0)
+  useEffect(() => {
+    if (!copyFlash) return
+    const timer = window.setTimeout(() => setCopyFlash(0), 3000)
+    return () => clearTimeout(timer)
+  }, [copyFlash])
   const [eligible, setEligible] = useState(false)
   const [showFortune, setShowFortune] = useState(false)
   const [card, setCard] = useState<Draw>()
+  const inTalk = isKakaoTalk(navigator.userAgent)
+  const [talk, setTalk] = useState<KakaoShare | 'loading' | 'failed'>('loading')
+  const [sharing, setSharing] = useState(false)
+  const lastTalkRequest = useRef(-Infinity)
+  const preparing = inTalk && kakaoConfigured && talk === 'loading'
+  useEffect(() => {
+    if (!preparing) return
+    let active = true
+    loadKakaoShare(kakaoKey).then(
+      (sdk) => { if (active) setTalk(sdk) },
+      () => { if (active) setTalk('failed') },
+    )
+    return () => { active = false }
+  }, [preparing])
+  function shareHint() {
+    if (status) return status
+    if (inTalk) {
+      if (!kakaoConfigured) return '카카오톡 공유를 사용할 수 없어요. 링크를 복사해 보내세요.'
+      if (preparing) return '카카오톡 공유를 준비하고 있어요.'
+      if (talk === 'failed') return '카카오톡에 연결하지 못했어요. 다시 시도하거나 링크를 복사해 주세요.'
+    }
+    return '링크를 복사하면 대화창에 붙여 넣을 수 있어요.'
+  }
   function copied() {
-    setStatus('링크를 복사했어요.')
+    countAction('copied')
+    setStatus('')
+    setCopyFlash((count) => count + 1)
     setEligible(true)
   }
   function back() {
@@ -103,24 +143,60 @@ export function Share({
       await navigator.clipboard.writeText(link)
       copied()
     } catch {
+      setCopyFlash(0)
       input.current?.focus()
       input.current?.select()
       setStatus('링크를 길게 눌러 복사하거나 복사 단축키를 써 주세요.')
     }
   }
   async function share() {
+    if (sharing) return
+    setCopyFlash(0)
+    if (inTalk) {
+      if (talk === 'loading') return
+      if (talk === 'failed') {
+        setStatus('')
+        setTalk('loading')
+        return
+      }
+      const now = performance.now()
+      if (now - lastTalkRequest.current < 1200) return
+      lastTalkRequest.current = now
+      countAction('share')
+      try {
+        // Invoke directly on the tap. The SDK has no delivery/cancel callback.
+        talk.sendCustom(kakaoCard(link, templateId))
+        setEligible(true)
+        setStatus('공유창이 열리지 않으면 링크를 복사해 보내세요.')
+      } catch {
+        setStatus('카카오톡 공유를 열지 못했어요. 링크를 복사해 보내세요.')
+      }
+      return
+    }
+    if (typeof navigator.share !== 'function') {
+      input.current?.focus()
+      input.current?.select()
+      setStatus('이 브라우저에서는 공유창을 열 수 없어요. 링크를 복사해 보내세요.')
+      return
+    }
+    setSharing(true)
+    setStatus('')
+    countAction('share')
     try {
-      await navigator.share({ title: '2027 근하신년 · 연하장이 도착했어요', url: link })
+      // Avoid turning the title into a second line of text in messaging apps.
+      await navigator.share({ url: link })
       setStatus('')
       setEligible(true)
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') setStatus('링크를 복사해 메신저에 붙여 넣어 주세요.')
+      if ((error as Error | null)?.name !== 'AbortError') setStatus('링크를 복사해 메신저에 붙여 넣어 주세요.')
+    } finally {
+      setSharing(false)
     }
   }
   if (!flying && showFortune) {
     return (
       <Dialog
-        title={card ? card.reading[1] : '내게 돌아온 새해 복'}
+        title={card ? card.reading[1] : '새해 복주머니'}
         close={close}
         cancel={back}
         className={card ? 'fortune result' : onDesk ? 'fortune on-desk' : 'fortune picker'}
@@ -132,31 +208,16 @@ export function Share({
           data-pouch={onDesk && card ? bags.indexOf(card.bag) : undefined}
         >
           {card ? (
-            <div aria-live="polite">
-              <div className="year">2027</div>
-              <div className="gifted">
-                <bdi>{sender}</bdi> 님의 {card.reading[0]}
-              </div>
-              <img className="pouch" src={card.bag.image} alt={card.bag.name + ' 복주머니'} />
-              <div className="ink-heading" aria-hidden="true">
-                {card.reading[1]}
-              </div>
-              <p className="forecast">{card.reading[2]}</p>
-              <div className="one-thing">
-                <span>까치의 귀띔</span>
-                <p>{card.reading[3]}</p>
-                <img src={ram} alt="붉은 양 낙관" />
-              </div>
-            </div>
+            <SaveFortune sender={sender} card={card} back={back} />
           ) : (
             <>
               <div className="choose-title">
                 <div className="year">2027</div>
                 <div className="ink-heading" aria-hidden="true">
-                  내게 돌아온 새해 복
+                  새해 복주머니
                 </div>
                 <p className="choose-line">
-                  <bdi>{sender}</bdi> 님, 복주머니 하나를 골라 보세요.
+                  <bdi>{sender}</bdi>님, 마음 가는 주머니를 골라 보세요.
                 </p>
               </div>
               <div
@@ -173,23 +234,25 @@ export function Share({
                     key={bag.name}
                     type="button"
                     aria-label={bag.name + ' 복주머니'}
-                    onClick={() => setCard(draw(bag))}
+                    onClick={() => {
+                      setCard(draw(bag))
+                      countAction('drawn')
+                    }}
                   >
                     {!onDesk && <img className="pouch" src={bag.image} alt="" />}
                     <span>{bag.name}</span>
                   </button>
                 ))}
               </div>
-              <p className="private-note">재미로 보는 운세예요. 연하장에는 담기지 않아요.</p>
+              <p className="private-note">운세는 나만 볼 수 있어요.</p>
+              <div className="fortune-nav">
+                <button onClick={back} type="button">
+                  <ArrowLeft />
+                  공유 화면으로
+                </button>
+              </div>
             </>
           )}
-          {card && <SaveFortune sender={sender} card={card} />}
-          <div className="fortune-nav">
-            <button onClick={back} type="button">
-              <ArrowLeft />
-              공유 화면으로
-            </button>
-          </div>
         </div>
       </Dialog>
     )
@@ -226,24 +289,49 @@ export function Share({
         />
       </div>
       <div className="share-actions">
-        <button type="button" className="action primary" onClick={copy}>
-          {status === '링크를 복사했어요.' ? <Check /> : <Copy />}링크 복사
+        <button
+          type="button"
+          className="action primary"
+          onClick={copy}
+          aria-label="링크 복사"
+          title="클립보드에 연하장 링크 복사"
+        >
+          {copyFlash ? <Check /> : <Copy />}
+          {copyFlash ? '복사 완료' : '링크 복사'}
         </button>
-        {typeof navigator.share === 'function' && (
-          <button type="button" className="action dark" onClick={share}>
-            <Share2 />
-            공유하기
-          </button>
-        )}
+        <button
+          type="button"
+          className="action dark"
+          onClick={share}
+          disabled={sharing || preparing || (inTalk && !kakaoConfigured)}
+          aria-busy={sharing || preparing}
+        >
+          {inTalk ? (
+            <>
+              <MessageCircle aria-hidden="true" />
+              {talk === 'failed' ? '다시 시도' : '카카오톡 공유'}
+            </>
+          ) : (
+            <>
+              <Share2 aria-hidden="true" />
+              공유하기
+            </>
+          )}
+        </button>
       </div>
-      <p role="status" className="notice">
-        {status}
+      <p role="status" aria-atomic="true" className="notice">
+        {copyFlash ? (
+          <span key={copyFlash} className="copy-feedback">
+            <ClipboardCheck aria-hidden="true" />링크를 클립보드에 복사했어요.
+          </span>
+        ) : shareHint()}
       </p>
       {eligible && (
         <button
           type="button"
           className="fortune-invite"
           onClick={() => {
+            void loadFortunePaper()
             if (!card) start()
             setShowFortune(true)
           }}

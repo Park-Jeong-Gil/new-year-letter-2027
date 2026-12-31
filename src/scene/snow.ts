@@ -24,9 +24,9 @@ export function snow() {
       varying vec3 local;
       void main() {
         vec3 dir = normalize(n)*(gl_FrontFacing?1.:-1.);
-        vec3 blue = vec3(.60,.73,.835);
-        vec3 light = mix(blue,vec3(.947,.968,1.),smoothstep(-.53,.99,dir.y-.26*dir.z));
-        light += vec3(.078,.043,-.02)*max(0.,dot(dir,normalize(vec3(.7,1.,-.65))));
+        vec3 blue = vec3(.715,.761,.766);
+        vec3 light = mix(blue,vec3(.99,.98,.953),smoothstep(-.36,.36,dir.y-.22*dir.z));
+        light += vec3(.019,.01,-.012)*max(0.,dot(dir,normalize(vec3(.7,1.,-.65))));
         float speck = fract(sin(dot(floor(local.xy*260.),vec2(16.3,71.8)))*3157.);
         gl_FragColor=vec4(light+.045*(speck-.5),1.);
       }

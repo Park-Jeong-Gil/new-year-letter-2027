@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { batch, surface } from './inlay'
-import { enamel, motherOfPearl, ribbon } from './shell'
+import { makePaperGrain, paperGLSL, pigment, reliefVertex } from './wash'
 import { part } from './shapes'
 
 type Peak = [x: number, summit: number, left: number, right: number]
@@ -11,8 +11,8 @@ type Range = { depth: number; tone: string; stroke: string; peaks: Peak[] }
 const ranges: Range[] = [
   {
     depth: -21,
-    tone: '#dcae9e',
-    stroke: '#ae7965',
+    tone: '#b6ada0',
+    stroke: '#726f6b',
     peaks: [
       [-1180, 153, 580, 370],
       [-836, 123, 362, 374],
@@ -29,8 +29,8 @@ const ranges: Range[] = [
   },
   {
     depth: -15.1,
-    tone: '#989fba',
-    stroke: '#655366',
+    tone: '#94a09f',
+    stroke: '#545f63',
     peaks: [
       [-1190, 110, 545, 322],
       [-932, 81, 304, 212],
@@ -47,8 +47,8 @@ const ranges: Range[] = [
   },
   {
     depth: -10.3,
-    tone: '#537e85',
-    stroke: '#253a49',
+    tone: '#637d7b',
+    stroke: '#343c3d',
     peaks: [
       [-1324, 106, 405, 511],
       [-916, 95, 493, 275],
@@ -65,8 +65,8 @@ const ranges: Range[] = [
   },
   {
     depth: -6.3,
-    tone: '#19494c',
-    stroke: '#10252b',
+    tone: '#415657',
+    stroke: '#202425',
     peaks: [
       [-1270, 67, 444, 421],
       [-837, 9, 403, 352],
@@ -84,112 +84,122 @@ const ranges: Range[] = [
   },
 ]
 
-const samples = 88
+export const lakeEdge = ranges[ranges.length - 1].depth
+const samples = 160
 const { sin, cos, PI, pow, abs } = Math
 
-export function mountains() {
-  const root = new T.Group()
-  const glint = enamel('#f5d49a')
-  const white = motherOfPearl('#f3f5f4', 0.355, 0.28)
-  const silver = motherOfPearl('#a2c6d5', 0.8, -0.33)
+function ridgeWash(
+  paper: T.Texture,
+  range: Range,
+  distance: number,
+  shore: number,
+  dawn: T.IUniform<number>,
+) {
+  return new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: {
+      paper: { value: paper },
+      mineral: { value: pigment(range.tone) },
+      ink: { value: pigment(range.stroke) },
+      haze: { value: distance },
+      dawn,
+      shore: { value: shore },
+    },
+    vertexShader: reliefVertex,
+    fragmentShader: `
+      ${paperGLSL}
+      uniform vec3 mineral, ink;
+      uniform float haze, shore, dawn;
+      varying vec3 sheet;
+      varying vec2 coord;
+      void main() {
+        // The two interpolated measurements follow the actual silhouette.
+        // Keep the accent at the crest narrow even on a very tall peak.
+        float drift = coord.x;
+        float depth = coord.y;
+        float px = max(fwidth(depth),.7);
+        vec2 p = sheet.xy + sheet.z*vec2(7.8,13.);
+        vec4 g = grain(p);
+        // Tilt the brush on the way downhill. Pigment pools against a
+        // wavering snow bank, then trails off as the water runs out.
+        vec4 pool = texture2D(paper,vec2(.87*p.x-.32*p.y,.42*p.y-.85*depth)/194.+g.rg*.013)-.5;
+        vec2 fibre = vec2(p.x*.86+p.y*.29+pool.r*18.+g.r*4.,p.y*.24);
+        vec4 cuts = texture2D(paper,fibre/90.)-.5;
+        float stain = g.r*.47 + pool.r*.93 + g.g*.16 + cuts.r*.32;
+        float shoulder = depth - drift*.82 + 12.*stain + 4.*g.b;
+        float dry = smoothstep(-.04,.25,cuts.r+.38*cuts.g+g.g*.36);
+        float front = 1.-haze;
+        vec3 paperWhite = vec3(.975,.962,.929);
+        vec3 snow = mix(paperWhite,vec3(.824,.852,.86),clamp(.1+stain*.64,0.,.58));
+        float slope = smoothstep(-2.,85.+20.*haze,shoulder+stain*42.);
+        float wet = (.80-.63*slope)*(.96-.51*haze);
+        wet *= .92 + .52*stain - dry*.46;
+        vec3 body = mix(paperWhite,mineral,clamp(wet,0.,1.));
+        float run = smoothstep(-.22,.37,pool.r+.28*g.r+.15*cuts.g);
+        float rock = (1.-smoothstep(0.,28.+19.*run,shoulder))*run;
+        body = mix(body,ink,rock*front*(.6-.25*dry));
+        // Broken, pressure-sensitive contours. Keep the snow white in gaps.
+        float margin = .56*px+.4+1.65*haze;
+        vec3 hill = mix(snow,body,smoothstep(-margin,margin,shoulder));
+        float crest = depth - 1.4 - 2.7*stain - 2.1*g.b;
+        float edge = 1.-smoothstep(-.5*px,.7*px,crest);
+        float charge = smoothstep(-.25,.15,pool.r+g.r*.5+cuts.g*.3);
+        float bank = 1.-smoothstep(0.,3.3+2.*g.g+px,abs(shoulder-1.3));
+        float stroke = max(edge*(.16+.83*charge),bank*run*.75);
+        hill = mix(hill,ink,stroke*(.9-.65*haze));
+        // Alternating long wet bands and dry gaps separate the four ridges.
+        float veil = smoothstep(28.,103.,depth+pool.r*49.+g.r*25.);
+        hill = mix(hill,paperWhite,veil*.83);
+        float mist = smoothstep(-3.,35.,sheet.y-shore + 22.*pool.r + 6.*g.g);
+        hill = mix(paperWhite,hill,mist);
+        hill += (.061*g.b+.018*g.a+.016*g.g) * (1.-.39*haze);
+        if(dawn < .62) {
+          float amount = dawn - front*.19 + stain*.07 - .085*smoothstep(0.,136.,depth);
+          hill = mix(paperWhite,hill,smoothstep(-.03,.285,amount));
+        }
+        gl_FragColor = vec4(hill,1.);
+      }
+    `,
+  })
+}
 
-  ranges.forEach(({ depth, tone, stroke, peaks }, layer) => {
+export function mountains(paper = makePaperGrain(), dawn = { value: 1 }) {
+  const root = new T.Group()
+  ranges.forEach((range, layer) => {
+    const { depth, peaks } = range
     const panel = part(root, new T.Group(), [0, 0, depth])
     const scale = ((8.6 - depth) * 0.64984) / 1000
     panel.scale.setScalar(scale)
-    const ink = enamel(stroke)
-    const fronts = [-0.42, 0.23, 0.55].map((dir, i) =>
-      motherOfPearl(tone, [0.36, 0.51, 0.67, 0.53][layer], dir + 0.09 * (layer + i)),
-    )
-    const pearl = motherOfPearl(
-      ['#ffe3c5', '#dfe5ef', '#a8cbd3', '#82aca9'][layer],
-      0.6 + 0.12 * layer,
-      0.37 - layer * 0.23,
-    )
     const shore = -1.56 / scale
+    const paint = ridgeWash(paper, range, 1 - layer / 3, shore, dawn)
+    // Extend the wash below the lake so the nearer peaks always overlap it.
+    const floor = -4.2 / scale
     peaks.forEach(([x, top, left, right], index) => {
-      // The water cuts each sheet at the same world elevation.
       const z = (index % 2) * 8 + (index % 3) * 2
-      const floor = shore - 8
       const seed = 7 * layer + 4.37 * index
-      const lean = 0.105 * sin(seed)
-      const peak = (u: number) => {
-        const s = 2 * u - 1
+      const lean = 0.158 * sin(seed)
+      const curve = Array.from({ length: samples + 1 }, (_, i) => {
+        const s = (2 * i) / samples - 1
         const t = abs(s)
-        const drop = pow(0.5 - 0.5 * cos(t * PI), 0.76)
-        const shoulder = t * (1 - t) * (0.155 * sin(seed + 11 * s) + 0.1 * cos(seed * 2 + 17 * s))
-        return new T.Vector2(
-          x + (s < 0 ? left : right) * (s + lean * sin(PI * t)),
-          top - (drop + shoulder) * (top - floor),
-        )
-      }
-      const curve = Array.from({ length: samples + 1 }, (_, i) => peak(i / samples))
-      const front = fronts[index % fronts.length]
-      surface(panel, front, samples, 1, (u, v) => {
+        const drop = pow(0.5 - 0.5 * cos(t * PI), 0.68 + 0.2 * sin(seed + 1))
+        const shoulder = t * (1 - t) * (0.28 * sin(seed + 11 * s) + 0.18 * cos(seed * 2 + 17 * s))
+        const crags = 1.9 * sin(41 * s + seed) + 1.2 * cos(73 * s - seed) + 0.74 * sin(181 * s + seed)
+        const y = top - (drop + shoulder) * (top - shore + 8) + crags * (1 - t)
+        // Vary the snowline independently of the rock contour. Some of the
+        // exposed outcrops break all the way through the snow.
+        const lip = 0.66 + 0.34 * sin(22 * s + seed) + 0.21 * cos(39 * s - seed) + 0.13 * sin(74 * s)
+        const snow = (2 + lip * Math.min(29, (top - shore + 8) * 0.15) * (1 - t)) * (layer ? 1 : 0.53)
+        return { x: x + (s < 0 ? left : right) * (s + lean * sin(PI * t)), y, snow }
+      })
+      const face = surface(panel, paint, samples, 1, (u, v) => {
         const p = curve[Math.round(u * samples)]
         return [p.x, T.MathUtils.lerp(floor, p.y, v), z]
       })
-      // A fine top edge and dark vertical bevel isolate neighbouring cuts.
-      surface(panel, ink, samples, 1, (u, v) => {
-        const p = curve[Math.round(u * samples)]
-        return [p.x, p.y, z - 0.95 * v]
+      const uv = face.geometry.getAttribute('uv')
+      curve.forEach((point, i) => {
+        uv.setXY(i, point.snow, point.y - floor)
+        uv.setXY(i + curve.length, point.snow, 0)
       })
-      const weight = 1.65 + 0.52 * layer
-      ribbon(panel, ink, curve, z + 0.16, weight + 1.2)
-      ribbon(panel, glint, curve, z + 0.25, 1.08)
-      const cap = (u: number) => {
-        const d = abs(u - 0.5) * 2
-        const lip = 0.6 + 0.2 * sin(51 * u + seed) + 0.13 * cos(82 * u + seed) + 0.1 * sin(135 * u)
-        return (2.3 + lip * (top - floor) * 0.153 * pow(Math.max(0, 1 - 1.44 * d), 1.1)) * (1 - d * d)
-      }
-      // Broken edges of snow taper along both flanks, with a blue underside.
-      for (const [material, offset, depth] of [
-        [silver, 4.2, 0.32],
-        [white, 0, 0.44],
-      ] as const) {
-        surface(panel, material, samples, 1, (u, v) => {
-          const p = curve[Math.round(u * samples)]
-          const end = cap(u) + offset * (1 - abs(u * 2 - 1))
-          return [p.x, p.y - 1.7 - v * end, z + depth]
-        })
-      }
-      if (top - shore < 38) return
-      // Chased lines form nested peaks. Alternate long and broken strokes
-      // so each arc terminates with a hand-cut point.
-      const start = 0.115 + 0.03 * sin(seed)
-      for (let j = 0; j < (layer === 0 ? 2 : 3); j++) {
-        const span = 0.83 - j * 0.178
-        const shift = 0.07 * sin(seed + j * 0.82)
-        const fall = (top - floor) * (0.2 + 0.21 * j)
-        const length = 38
-        const contour = Array.from({ length: length + 1 }, (_, k) => {
-          const t = k / length
-          const p = peak(start + 0.76 * t)
-          const xOffset = (p.x - x) * span + (left + right) * 0.29 * shift
-          const y = p.y - fall * (1 - 0.46 * abs(t * 2 - 1))
-          return new T.Vector2(x + xOffset, y)
-        })
-        const taper = (t: number) => pow(Math.max(0, sin(PI * t)), 0.55)
-        ribbon(panel, ink, contour, z + 0.6, (t) => (weight + 2.2) * taper(t))
-        if (layer > 0 || j === 0) {
-          const inside = contour.map((p) => new T.Vector2(p.x, p.y - 2.5))
-          ribbon(panel, pearl, inside, z + 0.71, (t) => (layer === 3 ? 4.2 : 2.2) * taper(t))
-        }
-      }
-      // Short forked cuts running down from the shoulder.
-      if (layer > 0)
-        for (const side of [-1, 1]) {
-          const u = 0.5 + side * (0.115 + 0.043 * sin(seed))
-          const a = peak(u)
-          const b = peak(u + 0.143 * side)
-          const incision = new T.CubicBezierCurve(
-            new T.Vector2(a.x, a.y - (top - floor) * 0.18),
-            new T.Vector2(a.x + side * 12, a.y - (top - floor) * 0.11),
-            new T.Vector2(b.x, b.y - 18),
-            new T.Vector2(b.x + side * 40, b.y - 40),
-          ).getPoints(14)
-          ribbon(panel, ink, incision, z + 0.84, (t) => weight * 1.2 * (1 - t))
-        }
     })
     batch(panel)
   })

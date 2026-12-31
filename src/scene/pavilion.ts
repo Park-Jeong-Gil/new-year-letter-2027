@@ -1,31 +1,32 @@
 import * as T from 'three'
 import { pineMotif } from './bank'
-import { batch, surface } from './inlay'
-import { enamel, motherOfPearl, ribbon } from './shell'
+import { batch, ribbon, surface } from './inlay'
+import { makePaperGrain, watercolour } from './wash'
 import { part } from './shapes'
 
 type Point = [number, number]
 const { PI, abs, sin, cos } = Math
 
-// Inlay is cut in hundredths of a world unit. The design is a front
+// The painting uses hundredths of a world unit. The design is a front
 // elevation, with the boughs, window screens, eaves and shore on separate planes.
-export function pavilion() {
+export function pavilion(paper = makePaperGrain()) {
   const island = new T.Group()
-  const lacquer = enamel('#17292e')
-  const red = enamel('#733827')
-  const gilt = enamel('#e3b978')
-  const gold = motherOfPearl('#efc994', 0.39, -0.8)
-  const jade = motherOfPearl('#367571', 0.65, 0.7)
-  const tile = motherOfPearl('#435671', 0.71, 0.43)
-  const pearl = motherOfPearl('#ebf2f0', 0.27, 0.06)
-  const shadow = motherOfPearl('#a3b8cc', 0.55, -0.14)
-  const sap = motherOfPearl('#ceac93', 0.83, -0.36)
-  const pine = motherOfPearl('#45978b', 0.92, -0.38)
-  const screens = motherOfPearl('#ffe5b3', 0.23, 0.39)
-  const tree = pineMotif(island, { pine, sap, pearl, lacquer })
-  tree(175, 22, 3.58, 1, -22)
+  const paint = watercolour(paper)
+  const ink = paint('#2e2e2d', '#757575')
+  const red = paint('#6f5344', '#ad8a75')
+  const gilt = paint('#907557', '#e3c191')
+  const gold = paint('#a07c56', '#e4cb9f')
+  const jade = paint('#424943', '#939c8e')
+  const tile = paint('#2b2f32', '#797e7c')
+  const snow = paint('#dcdedb', '#fffaf0')
+  const shadow = paint('#979b9b', '#d3d4cd')
+  const sap = paint('#5b5552', '#a3917a')
+  const pine = paint('#3e514c', '#859c86')
+  const screens = paint('#e9cda4', '#fcf2da', 0.62)
+  const tree = pineMotif(island, { pine, sap, snow, ink })
+  tree(207, 22, 3.26, 1, -22)
   tree(246, 12, 1.55, -1, -12)
-  tree(-162, 9, 1.31, -1, 9)
+  tree(-190, 9, 1.24, -1, 9)
   tree(-221, 10, 0.71, 1, 16)
 
   const line = (m: T.Material, z: number, w: number, points: Point[]) =>
@@ -66,14 +67,14 @@ export function pavilion() {
   }
 
   // Five bays of paper lattice with the framing staggered in front of them.
-  box(lacquer, -7, 0, 99, 271, 148)
+  box(ink, -7, 0, 99, 271, 148)
   box(screens, -6, 0, 98, 258, 122)
   for (let i = -10; i <= 10; i++) {
     box(red, -5, i * 12, 100, i % 4 === 0 ? 3.5 : 1.7, 118)
   }
   for (const y of [65, 72, 117, 125, 142]) box(red, -4, 0, y, 258, 2.45)
   for (const x of [-133, -72, -24, 24, 72, 133]) {
-    box(lacquer, -3, x, 102, 12, 130)
+    box(ink, -3, x, 102, 12, 130)
     box(red, -2, x, 102, 8, 127)
     box(gold, -1, x - 2.7, 102, 1.7, 127)
     for (const y of [45, 142]) box(gilt, -0.6, x, y, 15, 6)
@@ -82,7 +83,7 @@ export function pavilion() {
     drop(gold, 1, x, 149, 3, 3)
   }
   for (const y of [42, 69]) {
-    box(lacquer, 1.5, 0, y, 301, 7)
+    box(ink, 1.5, 0, y, 301, 7)
     box(gilt, 2, 0, y + 1, 301, 1.7)
   }
   for (let j = -9; j <= 9; j++) {
@@ -90,7 +91,7 @@ export function pavilion() {
     box(red, 2.2, x, 55, 4, 31)
     box(gilt, 2.3, x - 1.2, 55, 1.3, 31)
     if (j % 3 === 0) {
-      box(lacquer, 2.4, x, 60, 7, 47)
+      box(ink, 2.4, x, 60, 7, 47)
       drop(gold, 2.55, x, 83, 5.2, 4)
     }
   }
@@ -111,11 +112,11 @@ export function pavilion() {
       [x + 6, 143],
     ])
   }
-  box(lacquer, 3, 0, 33, 316, 17)
+  box(ink, 3, 0, 33, 316, 17)
   box(gold, 3.2, 0, 38, 311, 3)
   for (let i = 0; i < 3; i++) {
     box(shadow, 3.5 + i * 0.4, 0, 25 - 8 * i, 330 + 11 * i, 8)
-    box(pearl, 3.6 + i * 0.4, 0, 28 - 8 * i, 330 + 11 * i, 3)
+    box(snow, 3.6 + i * 0.4, 0, 28 - 8 * i, 330 + 11 * i, 3)
   }
 
   // The lower edge of the snow is scalloped over a fan of dark roof tiles.
@@ -132,7 +133,7 @@ export function pavilion() {
         Math.min(1, 5 * (1 - abs(2 * u - 1))) *
           (28 + 5 * sin(19 * u) + 5 * cos(32 * u) + 4 * sin(93 * u) + 2.8 * sin(169 * u)),
     )
-  strip(lacquer, 4, -204, 408, (u) => eave(u) - 17, hip)
+  strip(ink, 4, -204, 408, (u) => eave(u) - 17, hip)
   strip(
     jade,
     4.2,
@@ -148,7 +149,7 @@ export function pavilion() {
       x = 195 * (2 * t - 1),
       y = eave(t)
     const pitch = x * 0.21
-    line(lacquer, 4.7, 3, [
+    line(ink, 4.7, 3, [
       [x, y - 2],
       [x - pitch * 0.6, y + 20],
       [x - pitch, y + 42],
@@ -158,12 +159,12 @@ export function pavilion() {
       [x - pitch * 0.6 + 2, y + 20],
       [x - pitch + 2, y + 42],
     ])
-    drop(lacquer, 5, x, y - 2, 5.2, 4.8)
+    drop(ink, 5, x, y - 2, 5.2, 4.8)
     drop(gold, 5.2, x, y - 2, 2.7, 2.5)
   }
   strip(shadow, 5.4, -204, 408, snowLine, hip, 160)
-  strip(pearl, 5.6, -204, 408, (u) => Math.min(hip(u), snowLine(u) + 5), hip, 160)
-  arc(lacquer, 5.9, 4.3, -204, 408, hip)
+  strip(snow, 5.6, -204, 408, (u) => Math.min(hip(u), snowLine(u) + 5), hip, 160)
+  arc(ink, 5.9, 4.3, -204, 408, hip)
   arc(gilt, 6.1, 1.9, -204, 408, (u) => hip(u) - 3)
   for (const side of [-1, 1]) {
     const tail = new T.CubicBezierCurve(
@@ -172,17 +173,17 @@ export function pavilion() {
       new T.Vector2(164 * side, 180),
       new T.Vector2(214 * side, 214),
     ).getPoints(24)
-    ribbon(island, lacquer, tail, 6.4, 10)
+    ribbon(island, ink, tail, 6.4, 10)
     ribbon(island, jade, tail, 6.6, 5.8)
     ribbon(island, gold, tail, 6.8, 1.7)
-    drop(lacquer, 7, 214 * side, 214, 6.5, 6.5)
+    drop(ink, 7, 214 * side, 214, 6.5, 6.5)
     drop(gold, 7.2, 214 * side, 214, 3.8, 3.8)
   }
-  arc(lacquer, 7.1, 16, -108, 216, ridge)
+  arc(ink, 7.1, 16, -108, 216, ridge)
   arc(jade, 7.2, 7, -108, 216, ridge)
   arc(gilt, 7.3, 1.9, -108, 216, ridge)
   strip(
-    pearl,
+    snow,
     7.5,
     -113,
     226,
@@ -202,14 +203,14 @@ export function pavilion() {
       rise * sin(PI * t) ** 0.7 * (1 + 0.18 * sin(13 * t + i) + 0.13 * cos(19 * t))
     const z = 17 + 1.1 * i
     strip(tile, z, x - w / 2, w, () => -0.8, y)
-    strip(pearl, z + 0.2, x - w / 2, w, (t) => y(t) * 0.58, y)
-    arc(lacquer, z + 0.4, 1.7, x - w / 2, w, y)
+    strip(snow, z + 0.2, x - w / 2, w, (t) => y(t) * 0.58, y)
+    arc(ink, z + 0.4, 1.4, x - w / 2, w, y)
     arc(gold, z + 0.5, 1.2, x - w / 2, w, (t) => y(t) * 0.43)
   }
   for (let i = 0; i < 4; i++) {
     const r = 292 - 15 * i
     const path = new T.LineCurve(new T.Vector2(-r, 1), new T.Vector2(r, 1)).getPoints(12)
-    ribbon(island, i % 2 ? pearl : lacquer, path, 24 + 8 * i, (t) => sin(PI * t) * 2.2)
+    ribbon(island, i % 2 ? snow : ink, path, 24 + 8 * i, (t) => sin(PI * t) * 2.2)
   }
   return batch(island)
 }

@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { batch, surface } from './inlay'
-import { enamel, motherOfPearl, ribbon } from './shell'
+import { batch, ribbon, surface } from './inlay'
+import { makePaperGrain, watercolour } from './wash'
 import { part } from './shapes'
 
 type Point = [number, number]
@@ -9,7 +9,7 @@ const { cos, sin, PI } = Math
 // The same cut patterns appear on the distant shore and either side of the hall.
 export function pineMotif(
   bank: T.Group,
-  { lacquer, pine, sap, pearl }: Record<'lacquer' | 'pine' | 'sap' | 'pearl', T.Material>,
+  { ink, pine, sap, snow }: Record<'ink' | 'pine' | 'sap' | 'snow', T.Material>,
 ) {
   function fan(parent: T.Group, x: number, y: number, r: number, z: number, turn: number) {
     const leaves = part(parent, new T.Group(), [x, y, z])
@@ -22,19 +22,19 @@ export function pineMotif(
     surface(leaves, pine, 44, 1, (u, v) => [...point(u, v), 0])
     const outline = Array.from({ length: 45 }, (_, j) => new T.Vector2(...point(j / 44, 1)))
     outline.push(outline[0])
-    ribbon(leaves, lacquer, outline, 0.08, 2.2)
-    // Each open fan has long narrow notches cut into the shell.
+    ribbon(leaves, ink, outline, 0.08, 1.22)
+    // Short tapered needle strokes radiate in an uneven fan.
     for (let i = 1; i < 11; i++) {
-      surface(leaves, lacquer, 6, 1, (u, v) => {
-        const fraction = 0.22 + 0.6 * u
-        const angle = i / 11 + 0.037 * (v - 0.5) * sin(PI * u)
+      surface(leaves, ink, 6, 1, (u, v) => {
+        const fraction = 0.13 + (0.76 + 0.1 * sin(i * 7)) * u
+        const angle = i / 11 + 0.012 * sin(i * 3.9) + 0.04 * (v - 0.5) * sin(PI * u)
         return [...point(angle, fraction), 0.11]
       })
     }
-    surface(leaves, pearl, 28, 1, (u, v) => {
+    surface(leaves, snow, 28, 1, (u, v) => {
       const a = PI * u
-      const snow = sin(a) * (0.18 + 0.075 * sin(a * 5) + 0.085 * sin(a * 8))
-      return [cos(a) * r, r * (sin(a) * 0.62 + v * snow), 0.24]
+      const cap = sin(a) * (0.13 + 0.075 * sin(a * 5) + 0.085 * sin(a * 8))
+      return [cos(a) * r, r * (sin(a) * 0.59 + v * cap), 0.24]
     })
   }
 
@@ -43,9 +43,9 @@ export function pineMotif(
     trunk.scale.set(size * flip, size, Math.min(size, 1.4))
     const branch = (knots: Point[], radius: number) => {
       const path = new T.SplineCurve(knots.map(([x, y]) => new T.Vector2(x, y))).getPoints(24)
-      ribbon(trunk, lacquer, path, 0, (t) => radius * (1 - 0.73 * t) + 2.8)
+      ribbon(trunk, ink, path, 0, (t) => radius * (1 - 0.73 * t) + 2.2)
       ribbon(trunk, sap, path, 0.14, (t) => radius * (1 - 0.73 * t))
-      ribbon(trunk, lacquer, path, 0.26, (t) => 1.08 * (1 - t))
+      ribbon(trunk, ink, path, 0.26, (t) => 1.08 * (1 - t))
     }
     branch(
       [
@@ -105,16 +105,15 @@ export function pineMotif(
   }
 }
 // The small pine motifs stand on their own bank in front of the mountain sheets.
-export function winterBank() {
+export function winterBank(paper = makePaperGrain()) {
   const bank = new T.Group()
-  const lacquer = enamel('#193139')
-  const pine = motherOfPearl('#60a39a', 0.78, 0.35)
-  const sap = motherOfPearl('#b2c1b2', 0.95, -0.55)
-  const pearl = motherOfPearl('#e9edf1', 0.44, 0.11)
-  const blue = motherOfPearl('#668890', 0.67, 0.63)
-  const gold = enamel('#f1ce94')
-
-  const tree = pineMotif(bank, { lacquer, pine, sap, pearl })
+  const paint = watercolour(paper)
+  const ink = paint('#454949', '#818580')
+  const pine = paint('#52645c', '#a5ad99', 1.62)
+  const sap = paint('#69635b', '#b1a590', 1.45)
+  const snow = paint('#d8ddd8', '#fffaf1')
+  const blue = paint('#7d8584', '#d2d2c8')
+  const tree = pineMotif(bank, { ink, pine, sap, snow })
 
   // Swells of snow and their fine parallel reflections in the ice.
   function shore(x: number, w: number, height: number, z: number) {
@@ -128,19 +127,18 @@ export function winterBank() {
       (_, i) => new T.Vector2(x + (i / 82 - 0.5) * w, edge(i / 82)),
     )
     surface(bank, blue, 82, 1, (u, v) => [x + (u - 0.5) * w, 0.3 + edge(u) * v, z])
-    surface(bank, pearl, 82, 1, (u, v) => [
+    surface(bank, snow, 82, 1, (u, v) => [
       x + (u - 0.5) * w,
       0.3 + edge(u) * (0.55 + v * 0.45),
       z + 0.09,
     ])
-    ribbon(bank, lacquer, path, z + 0.26, 1.52)
-    ribbon(bank, gold, path, z + 0.34, 0.64)
+    ribbon(bank, ink, path, z + 0.26, 1.52)
     for (const i of [0, 1, 2, 3]) {
       const line = new T.LineCurve(
         new T.Vector2(x - w * (0.5 - i * 0.07), 0.8),
         new T.Vector2(x + w * (0.49 - i * 0.052), 0.8),
       )
-      ribbon(bank, i % 2 ? pearl : lacquer, line.getPoints(2), z + 1 + i * 9, (t) => sin(t * PI) * 1.8)
+      ribbon(bank, i % 2 ? snow : ink, line.getPoints(2), z + 1 + i * 9, (t) => sin(t * PI) * 1.8)
     }
   }
 

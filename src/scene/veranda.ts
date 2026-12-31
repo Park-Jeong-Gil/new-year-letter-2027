@@ -7,6 +7,10 @@ import { snowBank } from './snow'
 
 export const deckZ = 2.16
 export const railZ = 0.952
+// The two finials frame the open writing stand. The bird lands on the left one.
+const railScale = 0.79
+const spacing = 2.88
+export const leftPostX = -0.5 * spacing * railScale
 
 // The floor extends under the inlaid panels. Move the entire assembly about
 // the rail so its joints stay fixed through the camera move and on resize.
@@ -17,7 +21,7 @@ export function makeVeranda(kit: BlossomKit, deck: T.Group) {
   const right = new T.Vector3()
   const view = new T.Vector3()
   const inverse = new T.Quaternion()
-  rail.scale.setScalar(0.79)
+  rail.scale.setScalar(railScale)
   deck.position.set(0, -0.189, deckZ - railZ)
   root.add(rail, deck)
 
@@ -48,20 +52,19 @@ export function makeVeranda(kit: BlossomKit, deck: T.Group) {
 }
 
 // A repeated, open gallery with shell-inlaid panels between turned posts.
-export function makeBalustrade(kit: BlossomKit) {
+export function makeBalustrade({ inlay: kit, snow }: BlossomKit) {
   const instances: T.InstancedMesh[] = []
   const root = new T.Group(),
     panel = new T.Group(),
     post = new T.Group()
   const wood = urushi(),
-    gold = kit.metal,
-    edge = kit.stem,
-    abalone = nacre('#77a1a4', 0.87, 5.9)
-  const spacing = 2.42
+    wire = kit.wire,
+    edge = kit.edge,
+    abalone = nacre(0.57, 5.9)
   const branch = (points: XYZ[], r: number) => {
     const path = new T.CatmullRomCurve3(points.map(vec))
     const samples = points.length * 5
-    surface(panel, gold, samples, 3, (u, v) => {
+    surface(panel, kit.vine, samples, 3, (u, v) => {
       const p = path.getPoint(u),
         t = path.getTangent(u)
       const width = (1.8 * v - 0.9) * r * (1.04 - u * 0.88)
@@ -75,22 +78,22 @@ export function makeBalustrade(kit: BlossomKit) {
   for (const [y, z, h, depth, material] of [
     [0.287, 0, 0.071, 0.216, wood],
     [0.326, 0, 0.015, 0.243, edge],
-    [0.337, 0, 0.011, 0.215, gold],
+    [0.337, 0, 0.011, 0.215, wood],
     [0.235, 0, 0.039, 0.158, wood],
-    [0.207, 0, 0.014, 0.14, gold],
+    [0.207, 0, 0.014, 0.14, wire],
     [0.057, 0, 0.046, 0.166, wood],
     [0.082, 0, 0.009, 0.196, edge],
     [-0.317, 0, 0.072, 0.213, wood],
-    [-0.276, 0, 0.009, 0.202, gold],
+    [-0.276, 0, 0.009, 0.202, wire],
     [-0.359, 0, 0.014, 0.233, edge],
   ] as const)
     block(panel, material, [0, y, z], [spacing, h, depth])
-  for (const y of [-0.251, 0.011]) block(panel, gold, [0, y, 0.061], [spacing, 0.005, 0.008])
+  for (const y of [-0.251, 0.011]) block(panel, wire, [0, y, 0.061], [spacing, 0.005, 0.008])
   snowBank(
     panel,
-    kit.snow,
+    snow,
     [
-      [-1.165, 0.34, -0.02],
+      [-1.365, 0.34, -0.02],
       [-0.56, 0.347, -0.026],
       [-0.12, 0.34, -0.038],
       [0.348, 0.34, -0.042],
@@ -100,16 +103,16 @@ export function makeBalustrade(kit: BlossomKit) {
   )
   snowBank(
     panel,
-    kit.snow,
+    snow,
     [
       [0.51, 0.34, 0.016],
       [0.78, 0.344, 0.012],
-      [1.12, 0.34, -0.021],
+      [1.32, 0.34, -0.021],
     ],
     0.085,
     0.037,
   )
-  for (const x of [-0.68, 0.68]) {
+  for (const x of [-0.8, 0.8]) {
     block(panel, wood, [x, 0.144, 0], [0.07, 0.156, 0.115])
     for (const y of [0.104, 0.181]) block(panel, edge, [x, y, 0.004], [0.089, 0.014, 0.14])
   }
@@ -118,62 +121,60 @@ export function makeBalustrade(kit: BlossomKit) {
   for (const s of [-1, 1]) {
     const sprig = part(relief, new T.Group())
     sprig.scale.x = s
+    // Keep a visible band of bare lacquer inside the wire rules. Each
+    // blossom has its own space, including where a pair of bays meet.
     branch(
       [
-        [s * 1.09, -0.187, 0.067],
-        [s * 0.858, -0.176, 0.067],
-        [s * 0.61, -0.082, 0.067],
-        [s * 0.365, -0.164, 0.067],
-        [s * 0.052, -0.115, 0.068],
+        [s * 0.887, -0.161, 0.067],
+        [s * 0.684, -0.141, 0.067],
+        [s * 0.483, -0.088, 0.067],
+        [s * 0.251, -0.15, 0.067],
+        [s * 0.055, -0.125, 0.068],
       ],
-      0.018,
+      0.011,
     )
     branch(
       [
-        [s * 0.385, -0.162, 0.067],
-        [s * 0.282, -0.119, 0.068],
-        [s * 0.172, -0.05, 0.068],
+        [s * 0.334, -0.137, 0.067],
+        [s * 0.25, -0.113, 0.068],
+        [s * 0.193, -0.08, 0.068],
       ],
-      0.009,
+      0.006,
     )
     for (const [x, y, a, k] of [
-      [0.083, -0.042, -0.23, 0.123],
-      [0.157, 0.059, 0.39, 0.154],
-      [0.282, 0.042, -0.17, 0.138],
-      [0.371, -0.039, 3.57, 0.121],
-      [0.539, -0.023, -0.35, 0.153],
-      [0.65, 0.04, 0.59, 0.132],
-      [0.781, -0.021, 2.28, 0.163],
-      [0.891, -0.06, 0.55, 0.157],
-      [0.907, -0.047, -0.31, 0.114],
+      [0.096, -0.023, -0.42, 0.107],
+      [0.29, 0.007, 0.39, 0.102],
+      [0.361, -0.017, 3.78, 0.098],
+      [0.563, 0.018, 0.29, 0.098],
+      [0.677, -0.017, 3.39, 0.106],
+      [0.779, -0.01, 0.44, 0.115],
     ])
       kit.set(sprig, kit.leaf, [x, y, 0.003], k, a, -0.12)
-    kit.set(sprig, kit.white, [0.456, -0.016, 0.016], 0.098, 1.3, -0.14)
-    kit.set(sprig, kit.rose, [0.811, -0.041, 0.02], 0.066, 1.19, 0.11)
-    kit.set(sprig, kit.bud, [0.186, 0.039, 0.014], 0.087, 1.17, -0.21)
-    kit.set(sprig, kit.bud, [0.559, 0.036, 0.021], 0.096, 1.15, 0.16)
+    kit.set(sprig, kit.white, [0.464, 0.012, 0.016], 0.068, 1.3, -0.14)
+    kit.set(sprig, kit.rose, [0.739, -0.025, 0.02], 0.047, 1.19, 0.11)
+    kit.set(sprig, kit.bud, [0.218, 0.017, 0.014], 0.069, 2.34, -0.21)
     // A traditional stepped corner key, proud of the lacquer.
-    for (const y of [0.253, 0.018]) {
+    for (const y of [0.227, 0.013]) {
       const h = y > 0.1 ? 1 : -1
-      const wire: XYZ[] = [
-        [1.052 * s, -y, 0.069],
-        [1.052 * s, -y + 0.074 * h, 0.069],
-        [0.993 * s, -y + 0.074 * h, 0.069],
-        [0.993 * s, -y + 0.03 * h, 0.069],
-        [1.023 * s, -y + 0.03 * h, 0.069],
+      const corner: XYZ[] = [
+        [1.245 * s, -y, 0.069],
+        [1.245 * s, -y + 0.058 * h, 0.069],
+        [1.187 * s, -y + 0.058 * h, 0.069],
+        [1.187 * s, -y + 0.03 * h, 0.069],
+        [1.217 * s, -y + 0.03 * h, 0.069],
       ]
-      for (let j = 1; j < wire.length; j++) strand(panel, gold, [wire[j - 1], wire[j]], 0.005)
+      for (let j = 1; j < corner.length; j++) strand(panel, wire, [corner[j - 1], corner[j]], 0.005)
     }
   }
-  kit.set(relief, kit.white, [0, 0, 0.022], 0.125, 0.49, 0.02)
-  // A turned cap, bronze collar and a curved, segmented shell finial.
+  kit.set(relief, kit.white, [0, 0, 0.022], 0.082, 0.49, 0.02)
+  // A turned cap, inlaid collar and a curved, segmented shell finial.
   block(post, wood, [0, -0.11, 0], [0.238, 1.002, 0.242])
   for (const [y, d, h, material] of [
     [-0.382, 0.276, 0.055, wood],
-    [-0.345, 0.261, 0.022, gold],
+    [-0.345, 0.261, 0.022, wire],
     [0.295, 0.258, 0.014, edge],
     [0.347, 0.296, 0.066, wood],
-    [0.388, 0.292, 0.017, gold],
+    [0.388, 0.292, 0.017, wire],
     [0.419, 0.247, 0.046, wood],
   ] as const)
     block(post, material, [0, y, 0], [d, h, d])
@@ -203,7 +204,7 @@ export function makeBalustrade(kit: BlossomKit) {
     [0.476, 0.144],
     [0.59, 0.053],
   ]) {
-    part(post, new T.Mesh(new T.TorusGeometry(r, 0.008, 6, 32), gold), [0, y, 0]).rotation.x =
+    part(post, new T.Mesh(new T.TorusGeometry(r, 0.008, 6, 32), wire), [0, y, 0]).rotation.x =
       Math.PI * 0.5
   }
   for (let i = 0; i < 10; i++) {
@@ -215,10 +216,17 @@ export function makeBalustrade(kit: BlossomKit) {
       0.0034,
     )
   }
-  kit.set(post, kit.white, [0, -0.059, 0.129], 0.083, 0.148, -0.035)
+  kit.set(post, kit.white, [0, -0.059, 0.129], 0.054, 0.148, -0.035)
   for (const s of [-1, 1]) {
-    kit.set(post, kit.leaf, [-s * 0.041, s * 0.055 - 0.059, 0.13], 0.138, s * 1.117, -0.07)
-    kit.set(post, kit.bud, [s * 0.044, s * 0.101 - 0.059, 0.134], 0.088, s * 1.96, -0.097)
+    kit.set(post, kit.leaf, [-s * 0.009, s * 0.062 - 0.059, 0.13], 0.087, (s * Math.PI) / 2 + 0.4, -0.07)
+    kit.set(
+      post,
+      kit.bud,
+      [s * 0.025, s * 0.105 - 0.059, 0.134],
+      0.053,
+      (s * Math.PI) / 2 - 0.32,
+      -0.097,
+    )
   }
 
   function repeat(model: T.Group, times: number) {

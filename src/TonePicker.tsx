@@ -47,7 +47,7 @@ export function TonePicker({ value, onChange }: { value: Tone; onChange: (tone: 
       <button
         type="button"
         role="combobox"
-        aria-label="추천 인사말 말투"
+        aria-label="편지지와 인사말 분위기"
         aria-expanded={active !== null}
         aria-controls="tone-options"
         aria-activedescendant={active ? 'tone-' + active : undefined}
@@ -64,7 +64,7 @@ export function TonePicker({ value, onChange }: { value: Tone; onChange: (tone: 
       <ul
         id="tone-options"
         role="listbox"
-        aria-label="추천 인사말 말투"
+        aria-label="편지지와 인사말 분위기"
         hidden={!active}
         onMouseDown={(event) => event.preventDefault()}
       >

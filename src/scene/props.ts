@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { ease, part, satin, strand, vec, type XYZ } from './shapes'
-import { maedeup } from './knot'
+import { loopDepth, loopHeight, maedeup } from './knot'
 import { batch, block } from './inlay'
+import { urushi } from './finish'
 import type { BlossomKit } from './blossom'
-import { lacquer, hanji } from './textures'
+import { lacquer, envelopePaper } from './textures'
 import { letterRest, writingDesk } from './desk'
 import { deckZ, railZ } from './veranda'
+import { envelopeLines } from '../letters'
 
 function face(parent: T.Object3D, material: T.Material, vertices: XYZ[], offset = 0) {
   const geometry = new T.BufferGeometry().setFromPoints(vertices.map(vec))
@@ -26,42 +28,69 @@ function face(parent: T.Object3D, material: T.Material, vertices: XYZ[], offset 
 function nameTag() {
   const canvas = document.createElement('canvas')
   canvas.width = 768
-  canvas.height = 150
+  canvas.height = 240
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#512f20'
-  ctx.font = 'bold 94px "AppleMyungjo", "Batang", serif'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'right'
 
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   const mesh = new T.Mesh(
-    new T.PlaneGeometry(0.5, 0.098),
+    new T.PlaneGeometry(0.5, 0.15625),
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
   )
   return {
     mesh,
-    sign(from: string) {
-      ctx.clearRect(0, 0, 768, 150)
-      ctx.fillText(from, 760, 75, 750)
+    sign(from: string, family: string) {
+      // The red cord bisects the envelope. Stay inside the right-hand fold.
+      const lines = envelopeLines(from)
+      const maxSize = lines.length === 1 ? 106 : 92
+      ctx.font = `400 ${maxSize}px ${family}`
+      const width = Math.max(1, ...lines.map((line) => ctx.measureText(line).width))
+      const size = Math.min(maxSize, Math.floor((maxSize * 530) / width))
+      ctx.font = `400 ${size}px ${family}`
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      const start = (canvas.height - (lines.length - 1) * size * 1.17) / 2
+      lines.forEach((line, i) => ctx.fillText(line, 590, start + i * size * 1.17, 530))
       map.needsUpdate = true
     },
   }
 }
 
-export function makeEnvelope() {
+export const folded = { halfWidth: 0.646, halfHeight: 0.393, scale: 0.7 }
+
+// Rotate around the actual tip of the red loop, including its offset
+// in front of the paper. Keep the letter small until the bird lets go.
+export function hangLetter(
+  root: T.Group,
+  grip: T.Vector3,
+  swing: number,
+  side: number,
+  released: number,
+) {
+  root.rotation.y = T.MathUtils.lerp(-0.32 * side, root.rotation.y, released)
+  root.rotation.z = swing
+  root.scale.setScalar(T.MathUtils.lerp(folded.scale, 1, released))
+  root.position
+    .set(0, folded.halfHeight + loopHeight, loopDepth)
+    .multiplyScalar(-folded.scale)
+    .applyQuaternion(root.quaternion)
+    .add(grip)
+}
+
+export function makeEnvelope(fibre: HTMLImageElement, paper: T.Texture) {
   const root = new T.Group()
   root.rotation.order = 'YXZ'
-  const w = 0.646,
-    h = 0.393
+  const { halfWidth: w, halfHeight: h } = folded
   const back = satin('#a17751'),
     cream = satin('#ffefd2'),
     ivory = satin('#fffefa')
-  const texture = hanji()
+  const texture = envelopePaper(fibre)
   cream.map = ivory.map = texture
   cream.emissive.setHex(0x493422)
   ivory.emissive.setHex(0x523d27)
-  const gold = satin('#d79b48', 0.58, 0.39)
+  const foldLine = satin('#93795a', 0, 0.87)
   for (const surface of [cream, ivory]) {
     surface.bumpMap = texture
     surface.bumpScale = 0.0016
@@ -81,7 +110,7 @@ export function makeEnvelope() {
     ])
     strand(
       root,
-      gold,
+      foldLine,
       [
         [s * w, -h, 0.049],
         [0, 0.09, 0.05],
@@ -102,7 +131,7 @@ export function makeEnvelope() {
   )
   strand(
     fold,
-    gold,
+    foldLine,
     [
       [-w, 0, 0.002],
       [0, -0.467, 0.005],
@@ -111,16 +140,16 @@ export function makeEnvelope() {
   )
   strand(
     fold,
-    gold,
+    foldLine,
     [
       [w, 0, 0.002],
       [0, -0.467, 0.005],
     ],
     0.0022,
   )
-  const { loop, bow, belt } = maedeup(root, h)
+  const { loop, bow, belt } = maedeup(root, h, paper)
   const label = nameTag()
-  part(root, label.mesh, [0.152, -0.29, 0.073])
+  part(root, label.mesh, [0.27, -0.285, 0.073])
   function pose(unhook: number, open: number, settle: number) {
     loop.scale.y = Math.max(0.001, 1 - unhook)
     const untie = ease(open, 0, 0.33)
@@ -148,36 +177,20 @@ export function makeEnvelope() {
 export function makeDeckModel(kit: BlossomKit, grain: T.Texture) {
   const deck = new T.Group()
   const width = 18
-  const wood = new T.MeshPhysicalMaterial({
-    color: '#876c64',
-    metalness: 0.28,
-    roughness: 0.368,
-    clearcoat: 0.29,
-    clearcoatRoughness: 0.285,
-    envMapIntensity: 0.21,
-    transparent: true,
-    opacity: 0.871,
-    side: T.FrontSide,
-  })
+  const wood = urushi()
+  wood.side = T.FrontSide
+  wood.color.set('#777777')
+  wood.clearcoat = 0.46
+  wood.clearcoatRoughness = 0.35
   wood.map = grain
   const surface = part(deck, new T.Mesh(new T.PlaneGeometry(width, 6.88), wood), [0, -0.005, 1.75])
   surface.rotation.x = -Math.PI / 2
   wood.bumpMap = wood.map
   wood.bumpScale = 0.0017
-  wood.customProgramCacheKey = () => 'polished-elm'
-  wood.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-     outgoingLight *= vec3(.48,.38,.34);
-     #include <opaque_fragment>
-    `,
-    )
-  }
+  const shell = kit.inlay
   const trim = part(deck, new T.Group())
   for (const z of [-1.2, -0.67, 0.56, 1.85, 3.14]) {
-    block(trim, kit.umber, [0, -0.004, z], [width, 0.004, 0.011])
-    block(trim, kit.stem, [0, -0.003, z + 0.009], [width, 0.003, 0.003])
+    block(trim, shell.edge, [0, -0.004, z], [width, 0.004, 0.011])
   }
   for (const [x, z, r, k] of [
     [-1.21, 0.75, 1.2, 0.144],
@@ -186,19 +199,18 @@ export function makeDeckModel(kit: BlossomKit, grain: T.Texture) {
     [0.58, 1.17, 0.95, 0.072],
     [-0.79, -0.16, 1.15, 0.102],
   ]) {
-    const fallen = kit.set(trim, k > 0.1 ? kit.white : kit.rose, [x, 0.006, z], k, r, -0.11)
+    const fallen = shell.set(trim, k > 0.1 ? shell.white : shell.rose, [x, 0.006, z], k, r, -0.11)
     fallen.rotation.order = 'XYZ'
     fallen.rotation.x = -Math.PI * 0.5
-    kit
-      .set(trim, kit.leaf, [x + 0.093, 0.003, z + 0.071], k * 1.16, r - 0.91, -0.09)
+    shell
+      .set(trim, shell.leaf, [x + 0.093, 0.003, z + 0.071], k * 1.16, r - 0.91, -0.09)
       .rotation.set(-Math.PI * 0.5, 0, r - 0.91, 'XYZ')
   }
-  // Close the area beneath the translucent varnish at shallow view angles.
-  const backing = satin('#160e0e')
+  // Close the area beneath the floor at shallow view angles.
+  const backing = urushi()
   block(trim, backing, [0, -0.72, railZ - deckZ], [width, 1.43, 0.07])
   block(trim, backing, [0, -1.43, 1.75], [width, 0.1, 6.88])
   batch(trim)
-  surface.renderOrder = 2
   const desk = part(deck, writingDesk(kit, grain), [0, surface.position.y, 0])
   function restingPoint(target: T.Vector3, height: number, slide: number) {
     desk.localToWorld(target.set(0, letterRest, slide))
@@ -213,8 +225,8 @@ export function makeDeck(kit: BlossomKit) {
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')!
   const shade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  shade.addColorStop(0, '#150909ce')
-  shade.addColorStop(1, '#15090900')
+  shade.addColorStop(0, '#000000ce')
+  shade.addColorStop(1, '#00000000')
   ctx.fillStyle = shade
   ctx.fillRect(0, 0, 128, 128)
   const map = new T.CanvasTexture(canvas)

@@ -1,32 +1,11 @@
 import * as T from 'three'
 import { batch } from './inlay'
-import { gilding, nacre } from './finish'
-import { oval, part, satin, vec, type XYZ } from './shapes'
+import { urushi, nacre } from './finish'
+import { oval, part, vec, type XYZ } from './shapes'
+import { inkStroke } from './brush'
 
 // Wrapped silk follows the arc length of the centreline. Fine diagonal
 // ridges run all the way round each turn, including the undersides.
-function silk(colour: string) {
-  const mat = satin(colour, 0.105, 0.39)
-  mat.customProgramCacheKey = () => 'braided-silk'
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 silkUV;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n silkUV=uv;')
-    shader.fragmentShader =
-      'varying vec2 silkUV;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-   #include <color_fragment>
-   float coil=6.2831853*(silkUV.x*2.6+silkUV.y*4.);
-   float stripe=(1.-smoothstep(1.6,3.3,fwidth(coil)))*cos(coil);
-   diffuseColor.rgb*=1.+.23*stripe;
-   diffuseColor.rgb+=vec3(.042,.028,.021)*max(0.,stripe);
-   `,
-      )
-  }
-  return mat
-}
 function cord(parent: T.Object3D, material: T.Material, points: XYZ[], r: number, closed = false) {
   const spline = new T.CatmullRomCurve3(points.map(vec), closed)
   const length = spline.getLength()
@@ -35,25 +14,29 @@ function cord(parent: T.Object3D, material: T.Material, points: XYZ[], r: number
   for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * length) / (r * 6))
   part(parent, new T.Mesh(geo, material))
 }
-export function maedeup(root: T.Group, h: number) {
-  const vermilion = silk('#c21d12'),
-    wine = silk('#920e09')
-  const gold = gilding(),
-    pearl = nacre('#ffe1ad', 0.47, 24)
-  const loop = part(root, new T.Group(), [0, h, 0.032])
+// The loop is tall enough for the top fold to clear the breast in flight.
+export const loopHeight = 0.82
+export const loopDepth = 0.032
+
+export function maedeup(root: T.Group, h: number, paper: T.Texture) {
+  const vermilion = inkStroke(paper, '#98251d', '#eb6348', true),
+    wine = inkStroke(paper, '#70201b', '#ce3827', true)
+  const setting = urushi(),
+    pearl = nacre(1, 24)
+  const loop = part(root, new T.Group(), [0, h, loopDepth])
   cord(
     loop,
     wine,
     [
       [0, 0, 0],
-      [-0.028, 0.156, 0.002],
-      [-0.009, 0.318, -0.005],
-      [0, 0.359, 0],
-      [0.009, 0.321, 0.002],
-      [0.029, 0.156, -0.005],
+      [-0.038, loopHeight * 0.44, 0.002],
+      [-0.011, loopHeight * 0.93, -0.005],
+      [0, loopHeight, 0],
+      [0.011, loopHeight * 0.93, 0.002],
+      [0.038, loopHeight * 0.44, -0.005],
       [0, 0, 0.001],
     ],
-    0.007,
+    0.009,
   )
   const belt = part(root, new T.Group(), [0, 0, 0.072])
   for (const s of [-1, 1]) {
@@ -122,7 +105,7 @@ export function maedeup(root: T.Group, h: number) {
     ],
     0.01,
   )
-  oval(bow, gold, [0, 0, 0.041], [0.046, 0.046, 0.013], 0, 24)
+  oval(bow, setting, [0, 0, 0.041], [0.046, 0.046, 0.013], 0, 24)
   oval(bow, pearl, [0, 0, 0.051], [0.026, 0.026, 0.015], 0, 20)
   batch(bow)
   return { bow, belt, loop }

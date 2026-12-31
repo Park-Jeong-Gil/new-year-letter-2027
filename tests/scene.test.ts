@@ -2,15 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { makeBird } from '../src/scene/bird.ts'
-import { blossomKit } from '../src/scene/blossom.ts'
-import { cloudScroll, goldCloud } from '../src/scene/clouds.ts'
-import { makeDeckModel } from '../src/scene/props.ts'
+import { blossomKit, floweringBranch } from '../src/scene/blossom.ts'
+import { cloudScroll } from '../src/scene/clouds.ts'
+import { inlayMask } from '../src/scene/finish.ts'
+import { loopDepth, loopHeight } from '../src/scene/knot.ts'
+import { folded, hangLetter, makeDeckModel } from '../src/scene/props.ts'
 import { pavilion } from '../src/scene/pavilion.ts'
 import { letterRest } from '../src/scene/desk.ts'
 import { makeInkProjection } from '../src/scene/paper.ts'
 import { mountains } from '../src/scene/ranges.ts'
 import { deckZ, makeBalustrade, makeVeranda } from '../src/scene/veranda.ts'
 import { release } from '../src/scene/shapes.ts'
+import { makePaperGrain } from '../src/scene/wash.ts'
 
 test('letter text meets at the fold and lands at the same pixels as the reading view', () => {
   const project = makeInkProjection()
@@ -49,9 +52,29 @@ test('letter text meets at the fold and lands at the same pixels as the reading 
   }
 })
 
-test('shell reliefs stay thin and the mountain layers separate in depth across the lake', () => {
+test('the animated magpie, blossoms and landscape share one sheet of grain across poses', () => {
+  const grain = makePaperGrain()
+  const scene = new T.Group()
+  const bird = makeBird(grain)
+  const kit = blossomKit(grain)
+  const branch = floweringBranch(kit, true)
+  scene.add(bird.root, branch, mountains(grain), cloudScroll(false, grain), pavilion(grain))
+  for (const spread of [0, 0.5, 1]) {
+    bird.pose(0.3, spread, 0.5, spread)
+    scene.traverse((piece) => {
+      if (!(piece instanceof T.Mesh) || piece.material === kit.snow) return
+      assert.equal(piece.material.uniforms.paper.value, grain)
+    })
+  }
+  let disposals = 0
+  grain.addEventListener('dispose', () => disposals++)
+  release(scene)
+  assert.equal(disposals, 1)
+})
+
+test('painted reliefs stay thin and the mountain layers separate in depth across the lake', () => {
   const ridges = mountains()
-  const clouds = [cloudScroll(true), cloudScroll(false), goldCloud(true), goldCloud(false)]
+  const clouds = [cloudScroll(true), cloudScroll(false)]
   const bounds = (piece: T.Object3D) => {
     const box = new T.Box3().setFromObject(piece)
     const size = box.getSize(new T.Vector3())
@@ -117,6 +140,8 @@ test('the bill follows the animated skull and the wings fan out without a degene
   assert.equal(wings.length, 2)
   const matrix = new T.Matrix4()
   const bill = new T.Vector3()
+  const left = new T.Vector3()
+  const right = new T.Vector3()
   let folded = 0,
     extended = 0
   for (let tick = 0; tick <= 24; tick++) {
@@ -126,7 +151,7 @@ test('the bill follows the animated skull and the wings fan out without a degene
     const grip = tip.getWorldPosition(new T.Vector3())
     if (tick) assert.ok(grip.distanceTo(bill) < 0.15)
     bill.copy(grip)
-    for (const wing of wings) {
+    for (const [side, wing] of wings.entries()) {
       for (let i = 0; i < wing.count; i++) {
         wing.getMatrixAt(i, matrix)
         assert.ok(matrix.elements.every(Number.isFinite))
@@ -135,10 +160,104 @@ test('the bill follows the animated skull and the wings fan out without a degene
         if (tick === 0) folded = Math.max(folded, span)
         if (tick === 24) extended = Math.max(extended, span)
       }
+      // The two wrists follow the same arc even when the primaries flex.
+      wing.getMatrixAt(0, matrix)
+      const first = side === 0 ? left : right
+      first.set(1, 0, 0).applyMatrix4(matrix).applyMatrix4(wing.matrixWorld)
     }
+    assert.ok(left.distanceTo(right.setZ(-right.z)) < 1e-5)
   }
   assert.ok(extended > folded * 3)
   release(root)
+})
+
+test('the silk loop stays on the bill while the envelope clears the moving breast', () => {
+  const bird = makeBird()
+  bird.root.position.set(0.5, -0.05, 0)
+  bird.root.rotation.y = -0.16
+  const letter = new T.Group()
+  letter.rotation.order = 'YXZ'
+  const point = new T.Vector3()
+  const grip = new T.Vector3()
+  for (const aspect of [390 / 844, 1440 / 900]) {
+    const camera = new T.PerspectiveCamera(36, aspect, 0.32, 120)
+    camera.position.z = 8.43 / Math.min(1, aspect * 1.13)
+    camera.updateMatrixWorld()
+    for (let tick = 0; tick < 32; tick++) {
+      const t = tick * 0.39
+      bird.pose(t, 0, 0, 0)
+      bird.root.updateMatrixWorld()
+      bird.tip.getWorldPosition(grip)
+      hangLetter(letter, grip, 0.032 * Math.sin(t * 2.5), 1, 0)
+      letter.updateMatrixWorld()
+      letter.localToWorld(point.set(0, folded.halfHeight + loopHeight, loopDepth))
+      assert.ok(point.distanceTo(grip) < 1e-6)
+      const corner = letter
+        .localToWorld(new T.Vector3(-folded.halfWidth, folded.halfHeight, 0))
+        .project(camera)
+      let chest = -Infinity
+      bird.root.traverse((piece) => {
+        if (!(piece instanceof T.SkinnedMesh)) return
+        const n = piece.geometry.getAttribute('position').count
+        for (let i = 0; i < n; i += 3) {
+          piece.getVertexPosition(i, point).applyMatrix4(piece.matrixWorld).project(camera)
+          if (point.y <= corner.y + 0.005) chest = Math.max(chest, point.x)
+        }
+      })
+      assert.ok(Number.isFinite(chest) && chest < corner.x, `overlap at aspect ${aspect}, t=${t}`)
+    }
+  }
+  release(bird.root)
+})
+
+test('the folded tail extends beyond both wings and lifts clear of the writing desk', () => {
+  const { root, pose } = makeBird()
+  const tail = root.getObjectByName('magpie-tail')
+  assert.ok(tail instanceof T.InstancedMesh)
+  const matrix = new T.Matrix4()
+  const tips = (lift: number) => {
+    pose(0, 0, 0, 0, lift)
+    root.updateMatrixWorld(true)
+    return Array.from({ length: tail.count }, (_, i) => {
+      tail.getMatrixAt(i, matrix)
+      return new T.Vector3(1, 0, 0).applyMatrix4(matrix).applyMatrix4(tail.matrixWorld)
+    })
+  }
+  const resting = tips(0)
+  const raised = tips(1)
+  const wings = new T.Box3()
+  root.traverse((mesh) => {
+    if (mesh instanceof T.InstancedMesh && mesh !== tail) wings.expandByObject(mesh)
+  })
+  const middle = resting.length / 2
+  for (const i of [middle - 1, middle]) {
+    assert.ok(resting[i].x < wings.min.x - 1)
+    assert.ok(resting[i].x < resting[0].x - 0.55)
+    assert.ok(resting[i].x < resting.at(-1)!.x - 0.55)
+  }
+  for (const [i, point] of raised.entries()) {
+    assert.ok(point.y > resting[i].y)
+    assert.ok(point.y > -0.2)
+  }
+  release(root)
+})
+
+test('inlaid furniture uses only black lacquer and unpigmented shell', () => {
+  const kit = blossomKit()
+  const { root: deck } = makeDeckModel(kit, new T.Texture())
+  const { root: rail } = makeBalustrade(kit)
+  const work = new T.Group().add(deck, rail)
+  const finishes = new Set<string>()
+  work.traverse((piece) => {
+    if (!(piece instanceof T.Mesh) || piece.material === kit.snow) return
+    const mat = piece.material
+    assert.equal(mat.color.r, mat.color.g)
+    assert.equal(mat.color.r, mat.color.b)
+    assert.equal(mat.stencilRef, inlayMask)
+    finishes.add(mat.name)
+  })
+  assert.deepEqual(finishes, new Set(['nacre', 'urushi']))
+  release(work)
 })
 
 test('ornaments cull outside bays in portrait and restore them on resize', () => {

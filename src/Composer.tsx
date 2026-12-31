@@ -28,24 +28,38 @@ import {
   bodyError,
   bodyLimit,
   countCharacters,
+  greetingForTone,
+  greetings,
   suggestions,
   letterUrl,
   linkError,
+  longName,
   nameError,
   recipientError,
   shuffle,
   type Greeting,
   type Letter,
-  type Tone,
 } from './letters'
 import { LetterRack } from './LetterRack'
 import { ReadCard } from './ReadCard'
 import { TonePicker } from './TonePicker'
 import { cardKey, loadInbox, receive, removeCard, shelf } from './inbox'
+import { countAction } from './analytics'
+import { CommunityCounts } from './CommunityCounts'
 import { Dialog, Share } from './Dialogs'
+import { MusicButton } from './BackgroundMusic'
+import { prepareFonts } from './fonts'
+import { fitEditor } from './viewport'
+import { fitNameInputs } from './nameFit'
+import { loadPaperArt } from './scene/artwork'
+import type { SceneProps } from './scene/Scene'
 import ram from './ram.svg'
 
-const Scene = lazy(() => import('./scene/Scene'))
+const initialFonts = prepareFonts()
+const Scene = lazy(async () => {
+  const [{ default: World }, art] = await Promise.all([import('./scene/Scene'), loadPaperArt()])
+  return { default: (props: Omit<SceneProps, 'art'>) => <World {...props} art={art} /> }
+})
 class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -99,23 +113,27 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     return motion.matches ? 'write' : 'intro'
   })
   const [ready, setReady] = useState(false)
+  const [fontsReady, setFontsReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [skipIntro, setSkipIntro] = useState(false)
   const [reduced, setReduced] = useState(motion.matches)
   const [dialog, setDialog] = useState<'share' | 'help' | 'inbox' | null>(null)
   const [inbox, setInbox] = useState(loadInbox)
   const opened = useRef<Letter | undefined>(undefined)
+  const completed = useRef<string | undefined>(undefined)
   const receivedKey = useMemo(() => incoming && cardKey(incoming), [incoming])
   const [from, setFrom] = useState('')
   // A common card carries no addressee, including after switching back from a named card.
   const [to, setTo] = useState<string | null>(null)
   const [body, setBody] = useState('')
-  const [tone, setTone] = useState<Tone>('warm')
   const [id, setId] = useState<Greeting>('w1')
+  const tone = greetings[id][0]
   const [undo, setUndo] = useState<{ body: string; id: Greeting } | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const main = useRef<HTMLElement>(null)
   const readView = useRef<HTMLDivElement>(null)
+  const names = useRef<HTMLDivElement>(null)
   const sender = useRef<HTMLInputElement>(null)
   const recipient = useRef<HTMLInputElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
@@ -127,8 +145,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
   )
   const count = countCharacters(body)
   const still = failed || reduced
-  const isWriting = phase === 'write'
-  const reading = phase === 'read'
+  const loading = !fontsReady || (!ready && !failed)
+  const isWriting = !loading && phase === 'write'
+  const reading = !loading && phase === 'read'
   const folding =
     ready &&
     !still &&
@@ -137,6 +156,18 @@ export function Composer({ incoming }: { incoming?: Letter }) {
   const journey = phase === 'dispatch' || phase === 'carrying'
   const fortune = journey || phase === 'choosing'
   const live = ready && !failed
+  useEffect(() => {
+    const finish = () => setFontsReady(true)
+    void initialFonts.then(finish, finish)
+  }, [])
+  useLayoutEffect(() => {
+    if (isWriting && main.current) return fitEditor(main.current)
+  }, [isWriting])
+  useLayoutEffect(() => {
+    if (fontsReady && names.current && (longName(from) || longName(to ?? ''))) {
+      return fitNameInputs(names.current)
+    }
+  }, [fontsReady, from, to, tone, error])
   const fallback = useCallback(() => setFailed(true), [])
   const loaded = useCallback(() => setReady(true), [])
   useEffect(() => {
@@ -175,16 +206,24 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     }
     if (incoming && reading && opened.current !== incoming) {
       opened.current = incoming
+      if (!inbox.cards.some((card) => card.key === receivedKey)) countAction('opened')
       setInbox(receive(incoming))
     }
-  }, [incoming, reading, still])
+  }, [incoming, reading, still, inbox.cards, receivedKey])
   useEffect(() => {
+    if (dialog !== 'share' || incoming) return
+    // Both preview and direct send reach this dialog. Reopening it is not a new letter.
+    const key = cardKey(letter)
+    if (completed.current !== key) {
+      completed.current = key
+      countAction('created')
+    }
+  }, [dialog, incoming, letter])
+  useEffect(() => {
+    if (loading) return
     if (phase === 'intro') {
       if (still) complete('intro')
-      // A slow scene must never hold up the working HTML form.
-      if (still || ready) return
-      const timeout = window.setTimeout(() => complete('intro'), 2400)
-      return () => window.clearTimeout(timeout)
+      return
     }
     if (fortune) {
       if (still && journey) setPhase('choosing')
@@ -201,11 +240,22 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       }
       setPhase(sending || phase === 'returning' ? 'write' : 'read')
     }
-  }, [phase, sending, still, isWriting, reading, fortune, journey, ready, complete])
+  }, [phase, sending, still, isWriting, reading, fortune, journey, loading, complete])
   useEffect(() => {
     if (failed || (ready && !next[phase])) return
-    const timer = window.setTimeout(fallback, 12000)
-    return () => clearTimeout(timer)
+    // Never replace a working form halfway through typing. A stuck scene
+    // falls back once, and time spent in another app doesn't count.
+    let timer: number | undefined
+    const watch = () => {
+      clearTimeout(timer)
+      if (!document.hidden) timer = window.setTimeout(fallback, 12000)
+    }
+    watch()
+    document.addEventListener('visibilitychange', watch)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', watch)
+    }
   }, [ready, failed, phase, fallback])
   useLayoutEffect(() => {
     const view = readView.current
@@ -231,7 +281,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
     if (dialog || isWriting) return
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
-      if (phase === 'intro') setPhase('write')
+      if (phase === 'intro') setSkipIntro(true)
       else if (!incoming) goBack()
     }
     window.addEventListener('keydown', escape)
@@ -272,7 +322,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
   }
   function restore() {
     if (!undo) return
-    setId(undo.id)
+    setId(greetingForTone(undo.id, tone))
     setBody(undo.body)
     setUndo(null)
     setError('')
@@ -314,28 +364,32 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               <Scene
                 phase={phase}
                 letter={letter}
+                fontsReady={fontsReady}
                 onFail={fallback}
                 onReady={loaded}
                 onComplete={complete}
-                reduced={reduced}
+                reduced={reduced || (phase === 'intro' && skipIntro)}
               />
             </Suspense>
           </SceneBoundary>
         </div>
       )}
       <div className="sr" role="status">
-        {status[phase]}
+        {loading ? '연하장을 준비하고 있어요.' : status[phase]}
       </div>
-      {phase === 'intro' && (
+      {(loading || phase === 'intro') && (
         <button
           type="button"
           className="welcome"
-          aria-label="등장 장면 건너뛰고 편지 쓰기"
-          onClick={() => complete('intro')}
+          disabled={phase !== 'intro' || skipIntro}
+          aria-label={
+            phase === 'intro' && !skipIntro ? '등장 장면 건너뛰고 편지 쓰기' : '연하장 준비 중'
+          }
+          onClick={() => setSkipIntro(true)}
         >
           <span>
             <img src={ram} alt="" />
-            연하장을 펼치고 있어요
+            {loading ? '연하장을 준비하고 있어요' : '연하장을 펼치고 있어요'}
           </span>
         </button>
       )}
@@ -351,8 +405,9 @@ export function Composer({ incoming }: { incoming?: Letter }) {
             </h1>
             <p>정미년, 따뜻한 새해 인사를 전합니다.</p>
           </header>
-          <form className="sheet" id="writing-paper" onSubmit={onSubmit} noValidate>
-            <div className="names">
+          <form className="sheet" data-tone={tone} id="writing-paper" onSubmit={onSubmit} noValidate>
+            <div className="impression" aria-hidden="true" />
+            <div className="names" ref={names}>
               <label className="name-field">
                 <span>보내는 이</span>
                 <input
@@ -412,7 +467,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               }}
             />
             <div className="assist">
-              <TonePicker value={tone} onChange={setTone} />
+              <TonePicker value={tone} onChange={(next) => setId(greetingForTone(id, next))} />
               <button type="button" onClick={recommend}>
                 <Shuffle />
                 인사말 추천
@@ -451,44 +506,47 @@ export function Composer({ incoming }: { incoming?: Letter }) {
               </button>
             </div>
           </form>
+          <CommunityCounts active={isWriting && !dialog} />
         </div>
       </div>
-      {isWriting && (
+      {!loading && phase !== 'intro' && phase !== 'returning' && (
         <div className="toolbar">
-          {inboxButton}
-          <button
-            type="button"
-            aria-label="이용 방법"
-            className="small help"
-            onClick={() => setDialog('help')}
-          >
-            <CircleHelp />
-          </button>
+          <MusicButton />
+          {(isWriting || (reading && incoming)) && inboxButton}
+          {isWriting && (
+            <button
+              type="button"
+              aria-label="이용 방법"
+              className="small help"
+              onClick={() => setDialog('help')}
+            >
+              <CircleHelp />
+            </button>
+          )}
+          {!isWriting && !reading && !dialog && (
+            <>
+              {!incoming && !sending && returnButton}
+              <button
+                type="button"
+                className="small skip"
+                onClick={() => {
+                  if (sending) {
+                    setSending(false)
+                    setDialog('share')
+                  }
+                  setPhase('read')
+                }}
+              >
+                {sending ? '바로 공유하기' : '바로 읽기'}
+              </button>
+            </>
+          )}
         </div>
       )}
-      {reading && incoming && <div className="toolbar">{inboxButton}</div>}
-      {!isWriting && phase !== 'intro' && !reading && !dialog && phase !== 'returning' && (
-        <div className="toolbar">
-          {!incoming && !sending && returnButton}
-          <button
-            type="button"
-            className="small skip"
-            onClick={() => {
-              if (sending) {
-                setSending(false)
-                setDialog('share')
-              }
-              setPhase('read')
-            }}
-          >
-            {sending ? '바로 공유하기' : '바로 읽기'}
-          </button>
-        </div>
-      )}
-      {stage && !dialog && !sending && (
+      {!loading && stage && !dialog && !sending && (
         <div className="delivery">
           {phase === 'perched' && (
-            <div className="announcement">
+            <div className="announcement" data-long-name={longName(letter.from) || undefined}>
               <div className="year">2027</div>
               <h1>
                 <bdi>{letter.from}</bdi> 님이
@@ -522,7 +580,7 @@ export function Composer({ incoming }: { incoming?: Letter }) {
       <div ref={readView} className={'view read' + (reading ? '' : ' off')} inert={!reading}>
         <div className="page">
           <div id="reading-paper">
-            <ReadCard letter={letter} />
+            <ReadCard letter={letter} ready={fontsReady} />
             {folding && (
               <div id="fold-ink" aria-hidden="true">
                 <ReadCard letter={letter} />

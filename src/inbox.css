@@ -59,24 +59,24 @@ dialog.archive::backdrop {
 }
 .gobi {
   padding: 9px 11px 10px;
-  background: linear-gradient(92deg, #623e2e, #42241c 10%, #251415 55%, #5b3425);
-  border: 1px solid #351a15;
+  background: linear-gradient(92deg, #28292c, #0c0d0f 10%, #060709 55%, #27282a);
+  border: 1px solid #070809;
   box-shadow:
-    0 5px 0 -1px #2f1914,
-    inset 0 0 0 2px #7e5638,
-    0 9px 17px #3c190f33;
+    0 5px 0 -1px #0c0d0e,
+    inset 0 0 0 1px #63676c,
+    0 9px 17px #00000033;
 }
 .rack-slots {
   max-height: min(53dvh, 438px);
   overflow: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   scrollbar-width: thin;
-  scrollbar-color: #ac844e #2b1915;
+  scrollbar-color: #989fa4 #121315;
   background:
-    repeating-linear-gradient(3deg, #d3966708 0px 1px, transparent 2px 5px),
-    linear-gradient(100deg, #42221b, #573322, #351b16);
-  box-shadow: inset 0 3px 12px #1e0f0a9c;
+    repeating-linear-gradient(3deg, #edf3ff06 0px 1px, transparent 2px 5px),
+    linear-gradient(100deg, #0a0b0d, #1b1c1e, #0c0d0f);
+  box-shadow: inset 0 3px 12px #0000009c;
 }
 .slot {
   position: relative;
@@ -155,12 +155,12 @@ dialog.archive::backdrop {
   bottom: 0;
   pointer-events: none;
   background:
-    url('./plum-inlay.svg') center/auto 95% no-repeat,
-    linear-gradient(#a27647, #341a14 10%, #201512 25%, #261713 84%, #543324 95%, #cd9e59);
+    url('./plum-inlay.svg') center / auto 98% no-repeat,
+    linear-gradient(#4a4e53, #101113 13%, #070809 67%, #171819 90%, #4f5358);
   box-shadow:
-    0 -4px 8px #20130e45,
-    0 3px 5px #200c06a6;
-  border-block: 1px solid #d3ad72;
+    0 -4px 8px #00000045,
+    0 3px 5px #000000a6;
+  border-block: 1px solid #82868c;
 }
 .unfilled {
   color: #fff3d9;
@@ -196,8 +196,8 @@ dialog.archive::backdrop {
   color: #833720;
 }
 .archive .stored-paper {
-  padding: 19px 6px 23px;
-  border-block: 1px solid #c2a571;
+  padding: 46px 25px 32px;
+  margin: 0 -9px;
 }
 .archive .stored-paper h1 {
   font-size: clamp(26px, 8vw, 45px);

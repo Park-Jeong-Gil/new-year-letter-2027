@@ -56,6 +56,11 @@ export function release(root: T.Object3D) {
     for (const m of [obj.material].flat()) {
       resources.add(m)
       if (m.map) resources.add(m.map)
+      if (m instanceof T.ShaderMaterial) {
+        for (const { value } of Object.values(m.uniforms)) {
+          if (value instanceof T.Texture) resources.add(value)
+        }
+      }
     }
   })
   skeletons.forEach((s) => s.dispose())

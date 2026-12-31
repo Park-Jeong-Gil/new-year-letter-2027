@@ -1,9 +1,15 @@
-import { StrictMode, useMemo, useSyncExternalStore } from 'react'
+import { StrictMode, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Analytics } from '@vercel/analytics/react'
+import { publicPageView } from './analytics'
 import { decodeLetter } from './letters'
 import { Composer } from './Composer'
+import { BackgroundMusic } from './BackgroundMusic'
+import { lockPageScroll } from './viewport'
 import './style.css'
 import './dialogs.css'
+import './stationery.css'
+import './community.css'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('popstate', onChange)
@@ -14,6 +20,7 @@ function subscribe(onChange: () => void) {
   }
 }
 function App() {
+  useEffect(lockPageScroll, [])
   const href = useSyncExternalStore(subscribe, () => location.href)
   const incoming = useMemo(() => {
     const url = new URL(href)
@@ -32,11 +39,18 @@ function App() {
         </section>
       </main>
     )
-  return <Composer incoming={incoming} />
+  return (
+    <BackgroundMusic>
+      <Composer incoming={incoming} />
+    </BackgroundMusic>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    {import.meta.env.PROD && import.meta.env.VITE_VERCEL_ENV === 'production' && (
+      <Analytics beforeSend={publicPageView} />
+    )}
   </StrictMode>,
 )

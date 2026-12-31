@@ -20,6 +20,14 @@ dialog::backdrop {
 .close svg {
   width: 20px;
 }
+#dialog-title:focus {
+  outline: none;
+}
+@media (max-width: 400px) {
+  .share-sheet .modal-body {
+    padding-top: 55px;
+  }
+}
 h2 {
   font: 700 22px/1.5 var(--serif);
   letter-spacing: -0.03em;
@@ -49,6 +57,23 @@ h2 {
   box-shadow: none;
   font-size: 16px;
 }
+.share-actions .action {
+  min-width: 0;
+  white-space: nowrap;
+}
+.share-actions .action:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+@media (max-width: 380px) {
+  .modal-body .share-actions {
+    gap: 8px;
+  }
+  .share-actions .action {
+    font-size: 15px;
+    gap: 5px;
+  }
+}
 .modal-body > .action,
 .error-sheet .action {
   margin-top: 24px;
@@ -75,6 +100,18 @@ h2 {
   color: var(--jade);
   font-size: 14px;
   min-height: 23px;
+}
+.copy-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  vertical-align: top;
+  animation: arrive 0.18s ease-out;
+}
+.copy-feedback svg {
+  width: 17px;
+  height: 17px;
 }
 .error-sheet {
   padding: 60px 24px;

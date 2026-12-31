@@ -9,10 +9,13 @@ import {
   shuffle,
   suggestions,
   tones,
+  greetingForTone,
   greetings,
   decodeLetter,
   letterUrl,
   nameError,
+  longName,
+  envelopeLines,
   recipientError,
   salutation,
   type Tone,
@@ -25,7 +28,7 @@ const link = (letter: Letter) => new URL(letterUrl(letter, base))
 test('a common card has no salutation and a named card requires a valid recipient', () => {
   assert.equal(recipientError(null), '')
   assert.ok(recipientError('   '))
-  assert.ok(recipientError('가'.repeat(13)))
+  assert.ok(recipientError('가'.repeat(16)))
   assert.equal(recipientError('지민'), '')
   const common = { ...sample, body: '새해 복 많이 받으세요!', to: '' }
   const restored = decodeLetter(link(common).hash)!
@@ -59,7 +62,8 @@ test('rejects broken links, unknown versions, and invalid fields', () => {
   for (const bad of [
     { from: '' },
     { from: '\u200B' },
-    { from: '가'.repeat(13) },
+    { from: '가'.repeat(16) },
+    { to: '가'.repeat(16) },
     { to: 'a\nb' },
     { to: '  \u202e' },
     { id: 'x' },
@@ -73,9 +77,43 @@ test('rejects broken links, unknown versions, and invalid fields', () => {
 test('names count graphemes and preserve common emoji', () => {
   assert.equal(nameError('까치'.repeat(6), true), '')
   assert.equal(nameError('❤️'.repeat(12), true), '')
-  assert.ok(nameError('가'.repeat(13), true))
+  assert.equal(nameError('❤️'.repeat(15), true), '')
+  assert.equal(nameError('가'.repeat(16), true), '이름은 15자까지 적을 수 있어요.')
   assert.ok(nameError('   ', true))
   assert.equal(nameError('   ', false), '')
+})
+
+test('both names round trip up to 15 visible characters with the existing link formats', () => {
+  assert.equal(longName('  ' + '❤️'.repeat(9)), false)
+  assert.equal(longName('❤️'.repeat(10)), true)
+  for (const name of ['가'.repeat(12), '나'.repeat(13), '새해빛 토건 (주) 김민수', '한'.repeat(15)]) {
+    assert.equal(nameError(name, true), '')
+    assert.equal(recipientError(name), '')
+    for (const body of [undefined, '복'.repeat(240)]) {
+      const letter = { ...sample, from: name, to: name, ...(body && { body }) }
+      assert.equal(linkError(letter), '')
+      assert.deepEqual(decodeLetter(link(letter).hash), letter)
+    }
+  }
+})
+
+test('an envelope wraps at a space or between whole graphemes', () => {
+  assert.deepEqual(envelopeLines('김민수'), ['김민수'])
+  assert.deepEqual(envelopeLines('새해빛 토건 (주) 김민수'), ['새해빛 토건', '(주) 김민수'])
+  assert.deepEqual(envelopeLines('❤️'.repeat(15)), ['❤️'.repeat(8), '❤️'.repeat(7)])
+})
+
+test('a custom letter keeps the selected stationery and its text through sharing', () => {
+  for (const tone of Object.keys(tones) as Tone[]) {
+    const id = greetingForTone('w5', tone)
+    const draft = { ...sample, id, body: '직접 쓴 새해 인사' }
+    const decoded = decodeLetter(link(draft).hash)!
+    assert.equal(greetings[decoded.id][0], tone)
+    assert.equal(messageOf(decoded), draft.body)
+    assert.equal(salutation(decoded), tone === 'casual' ? '지민에게' : '지민 님께')
+    assert.equal(greetingForTone(id, tone), id)
+  }
+  assert.equal(greetingForTone('w5', 'warm'), 'w5')
 })
 
 test('ten distinct messages per tone and no immediate repeat', () => {

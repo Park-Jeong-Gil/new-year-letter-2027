@@ -6,14 +6,17 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "stats": "vercel env run --environment production -- tsx tools/stats.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
+    "@vercel/analytics": "^2.0.1",
     "lucide-react": "^0.544.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

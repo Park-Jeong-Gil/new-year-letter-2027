@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <title>새해 복주머니 인쇄용 그림</title>
+  <style>
+    body {
+      background: #eee6d8;
+      display: flex;
+      align-items: start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    img {
+      display: block;
+      width: min(350px, 46vw);
+    }
+  </style>
+  <body>
+    <script type="module">
+      // Open with the Vite dev server. Save the transparent studies in
+      // public/pouches/ and the letterpress background in src/.
+      import * as T from 'three'
+      import { makePouch } from '/src/scene/pouches.ts'
+      import { embroidery } from '/src/scene/embroidery.ts'
+      import { makePaperGrain } from '/src/scene/wash.ts'
+      import { morningSun } from '/src/scene/landscape.ts'
+      import { mountains } from '/src/scene/ranges.ts'
+      import { cloudScroll } from '/src/scene/clouds.ts'
+      import { blossomKit, floweringBranch } from '/src/scene/blossom.ts'
+      import { bags } from '/src/fortunes.ts'
+      import hanji from '/src/hanji.webp'
+      import ram from '/src/ram.svg'
+
+      function save(canvas, file) {
+        const link = document.createElement('a')
+        const image = new Image()
+        image.src = link.href = canvas.toDataURL('image/webp', 0.95)
+        link.download = image.alt = file
+        link.append(image, file)
+        document.body.append(link)
+      }
+
+      const paper = makePaperGrain()
+      const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
+      renderer.setSize(640, 640)
+      const front = new T.OrthographicCamera(-0.294, 0.294, 0.294, -0.294, 0.1, 100)
+      front.position.set(0, 0.55, 2)
+      front.lookAt(0, 0.27, 0)
+      for (const bag of bags) {
+        const scene = new T.Scene()
+        scene.add(makePouch(bag, embroidery(bag), paper))
+        renderer.render(scene, front)
+        save(renderer.domElement, bag.image.split('/').pop())
+      }
+
+      const card = document.createElement('canvas')
+      card.width = 1080
+      card.height = 1440
+      const c = card.getContext('2d')
+      const camera = new T.OrthographicCamera(-540, 540, 720, -720, 0.1, 3000)
+      camera.position.z = 1000
+      function print(object, x, y, scale, opacity) {
+        const scene = new T.Scene()
+        scene.add(object)
+        object.position.set(x - 540, 720 - y, 0)
+        object.scale.setScalar(scale)
+        renderer.render(scene, camera)
+        c.globalAlpha = opacity
+        c.drawImage(renderer.domElement, 0, 0)
+        c.globalAlpha = 1
+      }
+
+      const fiber = new Image(),
+        seal = new Image()
+      fiber.src = hanji
+      seal.src = ram
+      await Promise.all([fiber.decode(), seal.decode()])
+      c.fillStyle = '#fffbf1'
+      c.fillRect(0, 0, 1080, 1440)
+      c.save()
+      c.beginPath()
+      c.rect(29, 29, 1022, 1382)
+      c.clip()
+      const sky = new T.Scene()
+      sky.add(morningSun(paper))
+      const sunCamera = new T.OrthographicCamera(-1.01, 1.01, 1.01, -1.01, 0.1, 200)
+      sunCamera.position.z = 100
+      renderer.setSize(196, 196)
+      renderer.render(sky, sunCamera)
+      c.drawImage(renderer.domElement, 770, 138, 161, 161)
+      renderer.setSize(card.width, card.height)
+      print(cloudScroll(true, paper), 920, 290, 1.54, 0.86)
+      print(floweringBranch(blossomKit(paper), false), 9, 40, 144, 0.93)
+      const hills = mountains(paper)
+      hills.children.forEach((layer) => layer.scale.set(0.93, 0.89, 1))
+      print(hills, 540, 1280, 1, 0.82)
+      const fog = c.createLinearGradient(0, 1340, 0, 1420)
+      fog.addColorStop(0, '#fffbf100')
+      fog.addColorStop(1, '#fffbf1e8')
+      c.fillStyle = fog
+      c.fillRect(0, 1340, 1080, 100)
+      c.restore()
+      c.strokeStyle = '#ad754e'
+      c.lineWidth = 2.5
+      c.strokeRect(28, 28, 1024, 1384)
+      c.globalCompositeOperation = 'multiply'
+      c.globalAlpha = 0.71
+      c.drawImage(fiber, -180, 0, 1440, 1440)
+      c.globalAlpha = 0.91
+      // Center the seal in the valley, below even the two-line tips.
+      c.translate(card.width / 2, 1252)
+      c.rotate(0.075)
+      c.drawImage(seal, -43, -43, 86, 86)
+      save(card, 'fortune-wash.webp')
+      renderer.dispose()
+      document.body.dataset.ready = 'true'
+    </script>
+  </body>
+</html>

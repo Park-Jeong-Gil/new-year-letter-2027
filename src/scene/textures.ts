@@ -20,12 +20,12 @@ function grain() {
 export function lacquer() {
   return paint(1536, 768, (ctx) => {
     const random = grain()
-    ctx.fillStyle = '#39201a'
+    ctx.fillStyle = '#484848'
     ctx.fillRect(0, 0, 1536, 768)
     for (let i = 0; i < 5200; i++) {
       const x = random() * 1600 - 210
       const y = random() * 768
-      ctx.strokeStyle = i % 2 ? '#170f0f58' : '#d3966721'
+      ctx.strokeStyle = i % 2 ? '#11111158' : '#dedede21'
       ctx.lineWidth = 0.35 + random() * 1.35
       ctx.beginPath()
       ctx.moveTo(x, y)
@@ -33,46 +33,18 @@ export function lacquer() {
       ctx.stroke()
     }
     for (let y = 0; y < 770; y += 128) {
-      ctx.fillStyle = '#311a12'
+      ctx.fillStyle = '#141414'
       ctx.fillRect(0, y, 1536, 3.1)
-      ctx.fillStyle = '#a2744c'
+      ctx.fillStyle = '#8c8c8c'
       ctx.fillRect(0, y + 2, 1536, 1.1)
     }
-    ctx.fillStyle = '#e0b467'
-    for (const y of [6, 10, 752, 756]) ctx.fillRect(0, y, 1536, 1)
   })
 }
 
-export function hanji(frame = true) {
+export function envelopePaper(fibre: HTMLImageElement) {
   return paint(768, 480, (ctx) => {
-    const random = grain()
-    ctx.fillStyle = frame ? '#fff7e8' : '#fffaf0'
+    ctx.fillStyle = '#fffdf7'
     ctx.fillRect(0, 0, 768, 480)
-    for (let i = 0; i < (frame ? 29000 : 15500); i++) {
-      const x = random() * 768,
-        y = random() * 480
-      ctx.fillStyle = frame ? (i % 37 ? '#734c2420' : '#d09d44a8') : i % 38 ? '#734c2411' : '#d09d4470'
-      ctx.fillRect(x, y, 1 + random() * 2, 0.4 + random() * 1.4)
-    }
-    // Interlaced mulberry fibres, fixed in the paper as it folds.
-    for (let i = 0; i < 4300; i++) {
-      const x = random() * 768,
-        y = random() * 480
-      const theta = random() * Math.PI * 2
-      const r = 1.2 + random() * 7.8
-      ctx.lineWidth = 0.21 + random() * 0.68
-      ctx.strokeStyle = i % 3 === 0 ? '#8a55292a' : '#ffffffac'
-      ctx.beginPath()
-      ctx.moveTo(x, y)
-      ctx.quadraticCurveTo(
-        x + 0.46 * r * Math.cos(theta),
-        y + 0.5 * r * Math.sin(theta) - random(),
-        x + r * Math.cos(theta),
-        y + r * Math.sin(theta),
-      )
-      ctx.stroke()
-    }
-    if (!frame) return
     ctx.strokeStyle = '#b47a36'
     ctx.lineWidth = 1.5
     ctx.strokeRect(12, 12, 744, 456)
@@ -88,5 +60,7 @@ export function hanji(frame = true) {
           ctx.stroke()
         }
       }
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(fibre, 0, -144, 768, 768)
   })
 }

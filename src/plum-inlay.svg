@@ -1,25 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="624" height="104" viewBox="0 0 156 26">
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="128" viewBox="0 0 176 32">
   <defs>
-    <linearGradient id="shell" x1="0%" y1="10%" x2="83%" y2="90%">
-      <stop stop-color="#dcfae9"/><stop offset=".25" stop-color="#8dc3b8"/><stop offset=".5" stop-color="#dbb5c1"/><stop offset=".77" stop-color="#bad5e7"/><stop offset="1" stop-color="#91d5c5"/>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#282a2d"/><stop offset=".25" stop-color="#101113"/>
+      <stop offset=".65" stop-color="#070809"/><stop offset="1" stop-color="#171819"/>
     </linearGradient>
-    <linearGradient id="snow" x2=".61" y2="1">
-      <stop stop-color="#e9c5b4"/><stop offset=".6" stop-color="#fff5d7"/><stop offset="1" stop-color="#bdcdd4"/>
+    <linearGradient id="shell" x1="0" y1=".15" x2=".39" y2=".88" spreadMethod="reflect">
+      <stop stop-color="#93b1bc"/><stop offset=".17" stop-color="#d2eae5"/>
+      <stop offset=".38" stop-color="#f0f5f7"/><stop offset=".5" stop-color="#c5cbe7"/>
+      <stop offset=".71" stop-color="#a2cfc9"/><stop offset=".83" stop-color="#cde2f4"/>
+      <stop offset="1" stop-color="#f1f6f7"/>
     </linearGradient>
     <g id="petal">
-      <path d="M0 1C-9-6-4-12 0-10C5-12 8-6 0 1" fill="url(#snow)" stroke="#b99869" stroke-width=".45"/>
-      <path stroke="#936440" stroke-width=".42" d="M0 0l-1-5m1 5 1-3"/>
+      <path d="M0 1C-9-6-4-12 0-10C5-12 8-6 0 1" fill="url(#shell)" stroke="#101114" stroke-width=".55"/>
+      <path stroke="#23252a" stroke-width=".5" d="M0 0l-1-5m1 5 1-3"/>
     </g>
     <g id="bloom">
       <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
-      <circle r="1.8" fill="#c48d44"/>
+      <circle r="1.8" fill="#131517"/>
     </g>
     <g id="stem">
-      <path d="M2 14C26 26 41 5 52 10S65 14 78 13M3 14C21 21 20 5 35 4M42 10Q55 21 67 20" stroke="#d6ae6e" stroke-width=".9" fill="none"/>
-      <path d="M23 18Q10 10 4 23Q17 25 23 18M24 12Q17 1 8 5Q13 16 24 12M31 17Q40 14 48 20Q40 26 31 17M52 9Q61-2 69 4Q62 13 52 9M32 12Q44 2 51 4Q47 14 32 12" fill="url(#shell)" stroke="#ebc785" stroke-width=".5"/>
+      <path d="M2 14C26 26 41 5 52 10S65 14 78 13M3 14C21 21 20 5 35 4M42 10Q55 21 67 20" stroke="url(#shell)" stroke-width="1" fill="none"/>
+      <path d="M23 18Q10 10 4 23Q17 25 23 18M24 12Q17 1 8 5Q13 16 24 12M31 17Q40 14 48 20Q40 26 31 17M52 9Q61-2 69 4Q62 13 52 9M32 12Q44 2 51 4Q47 14 32 12" fill="url(#shell)" stroke="#101114" stroke-width=".5"/>
       <use href="#bloom" transform="translate(29 13) scale(.66)"/>
     </g>
   </defs>
-  <use href="#stem"/><use href="#stem" transform="translate(156) scale(-1 1)"/>
-  <use href="#bloom" transform="translate(78 13)"/>
+  <path fill="url(#lacquer)" d="M10 0H166Q166 9 176 9V23Q166 23 166 32H10Q10 23 0 23V9Q10 9 10 0Z"/>
+  <g transform="translate(10 3)">
+    <use href="#stem"/><use href="#stem" transform="translate(156) scale(-1 1)"/>
+    <use href="#bloom" transform="translate(78 13)"/>
+  </g>
 </svg>

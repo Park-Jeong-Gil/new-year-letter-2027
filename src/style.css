@@ -1,30 +1,3 @@
-/* Maru Buri Regular · https://noonnu.cc/font_page/487 */
-@font-face {
-  font-family: MaruBuri;
-  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2')
-    format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: Plum;
-  src: url('/fonts/PlumSerif.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 700;
-}
-@font-face {
-  font-family: DeogonPrincess;
-  /* 국립한글박물관 덕온공주체 · https://noonnu.cc/font_page/885 */
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2205@1.0/DeogonPrincess.woff2')
-    format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: PlumBrush;
-  src: url('/fonts/PlumBrush.woff2') format('woff2');
-  font-display: swap;
-}
 :root {
   --ink: #252822;
   --jade: #164e4b;
@@ -32,6 +5,7 @@
   --paper: #fff6e6;
   --serif: Plum, 'AppleMyungjo', 'Gungsuh', 'Batang', serif;
   --brush: DeogonPrincess, PlumBrush, var(--serif);
+  --hand: 'Griun_DukSoon-Rg', MaruBuri, var(--serif);
   --letter: MaruBuri, var(--serif);
   color: var(--ink);
   background: #faecd5;
@@ -42,6 +16,33 @@
 }
 * {
   box-sizing: border-box;
+}
+/* The whole scene is a single screen. Long letters and dialogs have their
+   own scrolling areas and must never hand an edge drag to the document. */
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* A native tap flash on .call or .welcome covers the entire painting. */
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  position: fixed;
+  inset: 0;
+}
+.studio,
+.invalid,
+dialog,
+textarea,
+.message {
+  overscroll-behavior: none;
 }
 body,
 h1,
@@ -66,9 +67,46 @@ textarea {
 button {
   cursor: pointer;
 }
+/* Keep panning inside each scroll container, including dialogs in the top
+   layer. The full-screen scene has no pinch or double-tap zoom interaction. */
+html,
+.studio,
+.invalid,
+.view,
+dialog,
+.rack-slots,
+.message,
+input,
+textarea,
 button,
 .action {
   touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+dialog::backdrop {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Only the artwork and controls are non-selectable. Keep native editing,
+   letter copying, link selection and long-press saving of the fortune PNG. */
+button,
+.audience,
+.name-field > span,
+.assist,
+.world,
+.delivery,
+header,
+.choose-title,
+.community-counts,
+img:not(.fortune-png) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+img:not(.fortune-png),
+button svg,
+.world canvas {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 button:focus-visible,
 .action:focus-visible,
@@ -116,7 +154,6 @@ svg {
 .world {
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.45s;
 }
 .live .world {
   opacity: 1;
@@ -157,14 +194,27 @@ svg {
   opacity: 0;
 }
 .live[data-phase='intro'] .world {
-  transition-duration: 0.65s;
+  transition: opacity 0.48s;
+}
+/* The title is visible during the opening. Inputs remain inert until the
+   physical sheet has arrived, and tapping the scene still skips the motion. */
+.live[data-phase='intro'] .editor.off header {
+  visibility: visible;
+}
+.live[data-phase='intro'] header .year {
+  opacity: var(--date-in, 0);
+  transform: scaleX(var(--date-in, 0));
+}
+.live[data-phase='intro'] header p {
+  opacity: var(--words-in, 0);
+  transform: translateY(calc(8px * (1 - var(--words-in, 0))));
 }
 .view {
   display: flex;
   align-items: center;
   flex-direction: column;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   padding: 58px 16px max(24px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
@@ -180,7 +230,11 @@ svg {
 .view.off * {
   pointer-events: none;
 }
-.editor:not(.off) .page,
+.live[data-phase='intro'] .editor.off form[data-arrived] {
+  visibility: visible;
+}
+.live[data-phase='intro'] .editor.off form[data-arrived],
+.editor:not(.off) form,
 .read:not(.off) .after,
 .read:not(.off) .saved-state {
   animation: arrive 0.36s both;
@@ -258,7 +312,7 @@ header p {
   box-shadow:
     0 19px 42px #281c172f,
     inset 0 0 0 1px #8a623b;
-  outline: 3px double #bd975b;
+  outline: 1px solid #ce9b83;
   outline-offset: -10px;
 }
 .live .sheet {
@@ -272,10 +326,11 @@ form {
   padding: 48px 52px 54px;
 }
 .names {
+  --name-gap: 32px;
   display: flex;
   column-gap: clamp(16px, 5vw, 36px);
   align-items: center;
-  margin-bottom: 32px;
+  margin-bottom: var(--name-gap);
 }
 .name-field {
   display: flex;
@@ -542,6 +597,9 @@ textarea {
   pointer-events: none;
   gap: 10px;
 }
+.studio:has(> dialog[open]) > .toolbar {
+  display: none;
+}
 .toolbar button {
   pointer-events: auto;
 }
@@ -562,6 +620,7 @@ textarea {
 .skip {
   margin-left: auto;
 }
+.toolbar .music-toggle,
 .help,
 .close {
   width: 41px;
@@ -611,6 +670,10 @@ textarea {
   pointer-events: auto;
   width: 100%;
   height: 100%;
+}
+/* Seat the plaque on the plain crossbar, clear of the lower inlay. */
+[data-phase='perched'] .call {
+  padding-bottom: max(10svh, env(safe-area-inset-bottom));
 }
 .call .action {
   width: 220px;
@@ -678,7 +741,7 @@ textarea {
   margin: 12px 0 25px;
   max-height: min(37vh, 15em);
   color: #17231e;
-  min-height: 6.3em;
+  min-height: 5.3em;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -748,7 +811,7 @@ textarea {
     gap: 6px;
   }
   .names {
-    margin-bottom: 25px;
+    --name-gap: 25px;
   }
   .name-field {
     column-gap: 8px;
@@ -799,6 +862,7 @@ textarea {
     padding: 0 12px;
     font-size: 13px;
   }
+  .toolbar .music-toggle,
   .help {
     width: 39px;
     padding: 0;
@@ -811,7 +875,7 @@ textarea {
     font-size: clamp(29px, 8.65vw, 43px);
   }
   .announcement h1 {
-    /* Keep the sender and honorific together above the gold clouds. */
+    /* Keep the sender and honorific together above the sunrise. */
     font-size: min(24px, 6.45vw, 3.55vh);
   }
   .announcement {
@@ -828,7 +892,7 @@ textarea {
     padding-block: 34px 40px;
   }
   .names {
-    margin-bottom: 22px;
+    --name-gap: 22px;
   }
 }
 @media (max-height: 730px) {
@@ -953,11 +1017,11 @@ textarea {
 }
 .live .sheet {
   box-shadow:
-    0 0 0 1px #84532aba,
+    0 0 0 1px #8c664797,
     0 2px 0 #f5dfb6,
-    0 3px 0 #ad7944,
+    0 3px 0 #b0936f,
     0 5px 0 #fff1d3,
-    0 6px 0 #976743,
+    0 6px 0 #99785a,
     0 10px 15px #45291436,
     0 21px 44px #291d163d;
 }
@@ -1028,7 +1092,7 @@ textarea {
     padding-block: 25px 29px;
   }
   .names {
-    margin-bottom: 17px;
+    --name-gap: 17px;
   }
   .assist {
     margin-top: 0;
@@ -1062,7 +1126,7 @@ textarea {
     --rows: 4;
   }
   .names {
-    margin-bottom: 12px;
+    --name-gap: 12px;
   }
   .audience,
   .name-field {
@@ -1119,7 +1183,7 @@ textarea {
     padding-block: 18px 22px;
   }
   .names {
-    margin-bottom: 8px;
+    --name-gap: 8px;
   }
   .assist,
   .actions {
@@ -1136,8 +1200,10 @@ textarea {
   }
 }
 
-.studio:not(.live) textarea {
-  border-bottom: 1px solid #bda87d;
+.studio:not(.live) form textarea {
+  /* Keep each guide on its baseline even if the GPU or artwork is unavailable. */
+  background-image: linear-gradient(to top, var(--rule) 1px, transparent 1px);
+  background-size: 100% calc(var(--line) - var(--line-trim, 0px));
 }
 
 @media (min-width: 601px) and (min-height: 731px) {

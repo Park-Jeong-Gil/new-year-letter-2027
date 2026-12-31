@@ -30,40 +30,61 @@ export function studioLight() {
   return map
 }
 
-export function gilding() {
-  return new T.MeshStandardMaterial({
-    color: '#efba69',
-    metalness: 0.77,
-    roughness: 0.263,
-    emissive: '#4b260d',
-    side: T.DoubleSide,
-  })
+// Keep the warm scene lights and the writing backdrop out of the lacquer.
+// This stencil bit is independent of the magpie and the hinged paper.
+export const inlayMask = 4
+
+function polished<M extends T.MeshStandardMaterial>(material: M, finish: 'urushi' | 'nacre') {
+  material.name = finish
+  material.stencilWrite = true
+  material.stencilRef = inlayMask
+  material.stencilZPass = T.ReplaceStencilOp
+  const shade = material.onBeforeCompile
+  material.customProgramCacheKey = () => finish
+  material.onBeforeCompile = (shader, renderer) => {
+    shade.call(material, shader, renderer)
+    // Neutralise the final light, including reflections from the wooden room.
+    // On black lacquer only a narrow, soft reflection should remain.
+    const response =
+      finish === 'urushi'
+        ? 'vec3(.004 + .078 * lightness / (.48 + lightness))'
+        : 'lightness * interference'
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float lightness = dot(outgoingLight, vec3(.2126, .7152, .0722));
+      outgoingLight = ${response};
+      #include <opaque_fragment>
+      `,
+    )
+  }
+  return material
 }
 
 export function urushi() {
-  return new T.MeshPhysicalMaterial({
-    color: '#241917',
-    roughness: 0.281,
-    metalness: 0.25,
-    clearcoat: 0.79,
-    clearcoatRoughness: 0.215,
-    side: T.DoubleSide,
-  })
+  return polished(
+    new T.MeshPhysicalMaterial({
+      color: '#101010',
+      roughness: 0.29,
+      metalness: 0.23,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.22,
+      side: T.DoubleSide,
+    }),
+    'urushi',
+  )
 }
 
-// Angular flakes, curved interference bands, fine growth striations and
-// different optical axes for adjoining chips. Analytic filtering avoids
-// sparkling noise when a piece occupies just a few pixels.
-export function nacre(base: string, strength = 0.65, scale = 1) {
+// Different shell cuts share the same unpigmented material. The amount
+// of reflected light changes across the growth bands as the camera moves.
+export function nacre(lustre = 1, scale = 6.5) {
   const mat = new T.MeshStandardMaterial({
-    color: base,
-    metalness: 0.24,
-    roughness: 0.28,
+    color: new T.Color().setScalar(lustre),
+    metalness: 0.22,
+    roughness: 0.29,
     side: T.DoubleSide,
   })
-  mat.customProgramCacheKey = () => 'abalone'
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.shellMix = { value: strength }
     shader.uniforms.flakeScale = { value: scale }
     shader.vertexShader =
       'varying vec3 pointInShell;\n' +
@@ -74,7 +95,6 @@ export function nacre(base: string, strength = 0.65, scale = 1) {
     shader.fragmentShader =
       `
     varying vec3 pointInShell;
-    uniform float shellMix;
     uniform float flakeScale;
     float shellHash(vec2 p){
      vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -100,25 +120,29 @@ export function nacre(base: string, strength = 0.65, scale = 1) {
     float warp=strata(p*2.7)+.36*strata(p*6.8);
     float band=p.y*6.+warp*2.+sin(p.x*4.+p.y)*.48;
     vec2 tile=vec2(p.x*9.+2.3*p.y,band*1.9);
-    tile.x+=.47*floor(tile.y);
     float fine=1.-smoothstep(.33,1.27,length(fwidth(tile)));
+    tile.x+=.47*floor(tile.y);
     vec2 fracCell=fract(tile);
     float fragmentID=shellHash(floor(tile)+step(fracCell.x+fracCell.y,1.)*.37);
     float cut=mix(.5,fragmentID,fine);
     float phase=band*2.8+4.9*cut+3.6*facing+1.5*V.x+.36*sin(band*9.);
-    vec3 sheen=.54+.43*cos(phase+vec3(1.2,-.84,-1.64));
-    vec3 iris=mix(vec3(.077,.28,.35),vec3(.91,.88,.84),sheen);
-    iris=mix(iris,vec3(.75,.39,.55),.46*pow(.5+.5*cos(.71*phase+1.),4.));
-    float glint=pow(max(0.,sin(phase+cut*4.6+facing*3.1)),14.)*fine;
+    // The same blue-green interference runs through every cut. Apply it
+    // after lighting so that even the low sun cannot turn a chip orange.
+    float drift=2.5*V.x+3.6*facing+1.7*N.y;
+    float pool=.5+.5*sin(band*1.32+cut*2.1+drift);
+    float wave=.5+.5*cos(phase);
+    vec3 sheen=mix(vec3(.37,1.08,1.0),vec3(.61,.72,1.26),pool);
+    vec3 interference=mix(sheen,vec3(1.),.08+.72*wave);
+    float glint=pow(max(0.,sin(phase+cut*4.6+facing*3.1)),12.)*fine;
     float hair=.095*cos(54.*band)*fine*(1.-smoothstep(.018,.07,fwidth(band)));
     float line=min(min(fracCell.x,1.-fracCell.x),min(fracCell.y,1.-fracCell.y));
     float seam=(1.-smoothstep(.0,.045,line))*.27*fine;
-    float luma=dot(diffuseColor.rgb,vec3(.25,.57,.18));
-    float value=mix(.39,1.06,sqrt(luma))*(.56+.49*cut+hair-seam);
-    vec3 shell=iris*value+vec3(.63,.55,.37)*glint+.19*pow(1.-facing,4.);
-    diffuseColor.rgb=mix(diffuseColor.rgb,shell,shellMix);
+    float layers=.3+.38*cut+.46*wave+hair-seam;
+    float rim=pow(1.-facing,3.);
+    diffuseColor.rgb*=max(.08,layers);
+    diffuseColor.rgb+=.34*glint+.14*rim;
    `,
       )
   }
-  return mat
+  return polished(mat, 'nacre')
 }

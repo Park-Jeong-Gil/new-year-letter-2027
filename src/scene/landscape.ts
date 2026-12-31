@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { surface } from './inlay'
-import { oval, part } from './shapes'
+import { ease, oval, part } from './shapes'
 import { pavilion } from './pavilion'
-
-import { cloudScroll, goldCloud } from './clouds'
-import { mountains } from './ranges'
+import { paperGLSL } from './wash'
+import { cloudScroll } from './clouds'
+import { lakeEdge, mountains } from './ranges'
 import { winterBank } from './bank'
 import { floweringBranch, type BlossomKit } from './blossom'
 
@@ -17,84 +17,123 @@ void main() {
 }
 `
 
-function morning(root: T.Group) {
+export function morningSun(paper: T.Texture, solar = new T.Vector3()) {
+  const disk = new T.ShaderMaterial({
+    vertexShader: worldVertex,
+    uniforms: { paper: { value: paper }, sun: { value: solar } },
+    fragmentShader: `
+      ${paperGLSL}
+      uniform vec3 sun;
+      varying vec3 at;
+      void main() {
+        vec3 view = normalize(at-cameraPosition);
+        vec3 centre = sun-cameraPosition;
+        float radius = length(cross(view,centre))/length(at-sun);
+        vec4 g = grain((at-sun).xy*87.);
+        vec3 n = normalize(at-sun);
+        float y = .5 - .5*n.y + g.r*.112 + g.g*.06;
+        // Two washes of vermilion, with pigment collecting at the wet edge.
+        float rim = radius + .015*g.r + .013*g.g + .019*g.b;
+        vec3 tint = mix(vec3(.802,.24,.155),vec3(.956,.509,.307),smoothstep(.03,.85,y));
+        tint = mix(tint,vec3(.995,.794,.546),smoothstep(.48,1.14,y));
+        tint += .081*g.r + .047*g.g + .07*g.b + .026*g.a;
+        tint -= .048*exp(-abs(rim-.936)*35.);
+        tint = mix(tint,vec3(1.,.937,.858),smoothstep(.933,.984,rim));
+        gl_FragColor = vec4(tint,1.);
+      }`,
+  })
+  const sun = new T.Group()
+  oval(sun, disk, [0, 0, 0], [1, 1, 1], 0, 64)
+  return sun
+}
+
+function morning(root: T.Group, paper: T.Texture, house: T.Group) {
   const solar = new T.Vector3()
   const time = { value: 0 }
-  const uniforms = { sun: { value: solar }, time, tilt: { value: 0 } }
+  const uniforms = {
+    paper: { value: paper },
+    sun: { value: solar },
+    time,
+    tilt: { value: 0 },
+    pavilion: { value: house.position },
+    windowWidth: { value: 1 },
+  }
   const dome = new T.ShaderMaterial({
     uniforms,
     vertexShader: worldVertex,
     side: T.BackSide,
     depthWrite: false,
     fragmentShader: `
-  uniform vec3 sun;
-  uniform float tilt;
-  varying vec3 at;
-  void main(){
-   vec3 ray=normalize(at-cameraPosition);
-   float sunDistance=distance(ray,normalize(sun-cameraPosition));
-   vec3 colour=mix(vec3(1.,.937,.842),vec3(1.,.866,.793),smoothstep(-.06,.155,ray.y+tilt));
-   colour=mix(colour,vec3(.68,.817,.897),smoothstep(.115,.37,ray.y+tilt));
-   colour=mix(colour,vec3(1.,.964,.809),.81*exp(-sunDistance*5.8));
-   colour+=.014*fract(sin(dot(gl_FragCoord.xy,vec2(11.5,41.8)))*15731.);
-   gl_FragColor=vec4(colour,1.);
-  }`,
+      ${paperGLSL}
+      uniform vec3 sun;
+      uniform float tilt;
+      varying vec3 at;
+      void main(){
+        vec3 ray = normalize(at-cameraPosition);
+        float sunDistance = distance(ray,normalize(sun-cameraPosition));
+        vec2 p = ray.xy*1990.;
+        vec4 g = grain(p);
+        float broad = texture2D(paper,p/841.+g.rg*.023).r-.5;
+        float h = ray.y+tilt+.04*broad+.012*g.r;
+        // Size the sheet sparingly. Leave the upper sky almost untouched.
+        vec3 sky = mix(vec3(.992,.967,.918),vec3(.961,.951,.926),smoothstep(-.04,.33,h));
+        float blush = exp(-sunDistance*7.) * (.69+.27*broad);
+        sky = mix(sky,vec3(1.,.906,.797),blush);
+        sky += .029*broad + .014*g.r + .006*g.g + .035*g.b + .008*g.a;
+        gl_FragColor = vec4(sky,1.);
+      }`,
   })
   part(root, new T.Mesh(new T.SphereGeometry(85, 40, 28), dome))
-  const disk = new T.ShaderMaterial({
-    vertexShader: worldVertex,
-    uniforms,
-    fragmentShader: `
- uniform vec3 sun;
- varying vec3 at;
- void main(){
-   vec3 n=normalize(at-sun);
-   vec3 tint=mix(vec3(1.,.38,.21),vec3(1.,.82,.32),smoothstep(-.9,.96,-n.y));
-   gl_FragColor=vec4(tint+vec3(.17,.24,.19)*pow(1.-max(0.,dot(normalize(cameraPosition-at),n)),2.),1.);
- }`,
-  })
-  const sun = part(root, new T.Group())
-  oval(sun, disk, [0, 0, 0], [1, 1, 1], 0, 64)
-  const glint = new T.MeshBasicMaterial({ color: '#fff4bc' })
-  for (const r of [1.092, 1.152]) part(sun, new T.Mesh(new T.TorusGeometry(r, 0.006, 6, 120), glint))
-  const longCloud = part(root, goldCloud(false))
-  const shortCloud = part(root, goldCloud(true))
-  // Scale both gold wisps and their offsets from the centre of the sun.
-  let cloudRadius = 1
-  function placeCloud(cloud: T.Group, z: number, x: number, y: number, scale: number) {
-    const distance = (8.6 - z) / (8.6 - solar.z)
-    const radius = cloudRadius * distance
-    cloud.position.set(solar.x * distance + x * radius, solar.y * distance + y * radius, z)
-    cloud.scale.setScalar(radius * scale)
-  }
+  const sun = part(root, morningSun(paper, solar))
   const water = new T.ShaderMaterial({
     uniforms,
     vertexShader: worldVertex,
     fragmentShader: `
-   varying vec3 at;
-   uniform float time;
-   uniform vec3 sun;
-   void main(){
-    vec2 p=at.xz;
-    vec3 ray = normalize(at-cameraPosition);
-    vec3 source = normalize(sun-cameraPosition);
-    float t=time*.7;
-    float wave = sin(p.y*22.+cos(p.x*3.+t)+t)+sin(p.y*38.+p.x*.8+t*2.)*.63+cos(p.x*5.8-t)*.48;
-    float spec=abs(source.x-ray.x+wave*.036);
-
-    float lit = exp(-spec*12.);
-    float distanceMix = smoothstep(.042,.39,-ray.y+.014*wave);
-    vec3 water=mix(vec3(.885,.913,.91),vec3(.329,.576,.674),distanceMix);
-    float grain=sin(p.y*109.+sin(p.x*9.+time)*1.4+t*1.3)*.55+sin(p.y*153.+t*3.+sin(p.x*4.)*3.)*.38;
-    water+=.014*wave+.023*grain+lit*vec3(.36,.165,.025);
-    wave+=grain*.55;
-    water=mix(water,vec3(1.,.95,.74),smoothstep(1.85,2.37,wave+lit*.67));
-    gl_FragColor=vec4(water,1.);
-   }`,
+      ${paperGLSL}
+      varying vec3 at;
+      uniform float time;
+      uniform vec3 sun, pavilion;
+      uniform float windowWidth;
+      vec2 projected(vec3 point) {
+        return (point.xy-cameraPosition.xy)/(cameraPosition.z-point.z);
+      }
+      void main(){
+        vec2 ray = projected(at);
+        // Horizontal broken strokes run down the lake and continue across
+        // the curved part of the surface just below the veranda.
+        vec2 p = at.xy * (1660./(12.-at.z));
+        vec4 g = grain(p);
+        vec2 wind = vec2(time*.017,.007*sin(time*.62));
+        vec4 bands = texture2D(paper,p*vec2(.0022,.029)+wind+g.rg*.006)-.5;
+        vec4 ripple = texture2D(paper,p*vec2(.0011,.008)-wind*.41)-.5;
+        float stroke = .74*bands.r + .52*ripple.r + .23*ripple.g + .12*bands.g;
+        float reach = smoothstep(.09,.32,-ray.y-.05*stroke);
+        vec3 blank = vec3(.974,.96,.924);
+        vec3 lake = mix(blank,vec3(.825,.861,.851),reach);
+        float offset = ray.x-projected(sun).x + .075*stroke;
+        float sunlit = exp(-abs(offset)*20.);
+        // Reserve blank paper between a few long sweeps of soft, diluted ink.
+        float strokes = smoothstep(.09,.38,stroke+.021*g.g);
+        float gap = smoothstep(.08,.27,-stroke);
+        lake = mix(lake,vec3(.47,.56,.569),strokes*(.15+.31*reach));
+        lake = mix(lake,vec3(.99,.979,.947),gap*.8);
+        lake = mix(lake,vec3(.99,.82,.674),sunlit*(.18+gap*.46));
+        vec2 dist = (ray-projected(pavilion))*(cameraPosition.z-pavilion.z)/windowWidth;
+        float x = dist.x + stroke*.37;
+        float reflection = (1.-smoothstep(.37,1.27,abs(x))) *
+                           (1.-smoothstep(.02,1.0,-dist.y+stroke*.4));
+        float lamp = .5+.5*cos(16.*x+g.r*1.71);
+        vec3 flicker = mix(vec3(.415,.46,.461),vec3(.973,.838,.665),lamp);
+        lake = mix(lake,flicker,reflection*(.26+strokes*.5));
+        lake += g.r*.016 + g.b*.035 + g.a*.008;
+        float fog = smoothstep(-6.3,-3.27,at.z);
+        gl_FragColor = vec4(mix(blank+g.b*.044,lake,fog),1.);
+      }`,
   })
-  // The water ends below the veranda, clear of the posts and branch.
+  // End the lake at the first ridge. Extending it beyond the far peaks
+  // would expose a straight horizon between them during the descent.
   surface(root, water, 2, 96, (u, v) => {
-    const z = -46 + v * 54
+    const z = T.MathUtils.lerp(lakeEdge, 8, v)
     return [100 * u - 50, -1.56 - Math.max(z + 0.66, 0) * 3.18, z]
   })
   return (
@@ -104,73 +143,51 @@ function morning(root: T.Group) {
     arrival: number,
     pitch: number,
     follow: number,
+    compact: number,
+    intro: number,
   ) => {
     uniforms.tilt.value = pitch
+    uniforms.windowWidth.value = 134 * house.scale.x
     time.value = seconds
-    const slim = a < 0.97
+    const slim = a < 0.95
     const width = a * height
     const mobile = width <= 600
-    const radius = Math.min(1.8, a * 2.12) * (1 + 0.1 * arrival)
-    // Size the sun independently of the gold clouds so the magpie stands out.
-    sun.scale.setScalar(radius * (mobile ? 0.83 : 1))
-    cloudRadius = radius * (mobile ? 0.81 : 1)
-    // Allow for the rings around the disc when limiting lift near the toolbar.
+    // Leave a strip of sky between the stamp, disc and curls at tablet widths.
+    const margin = mobile ? 1 : 0.74 + 0.26 * T.MathUtils.smoothstep(a, 1, 1.67)
+    const radius = Math.min(1.8, a * 2.12) * (1 + 0.1 * arrival) * margin * (1 - 0.22 * compact)
+    const rise = ease(intro, 0, 0.46)
+    sun.scale.setScalar(radius * (mobile ? 0.86 : 1.02) * (0.8 + 0.2 * rise))
+    // Keep the sunrise below the toolbar on short screens.
     const discTop = 0.125 * height - 0.09 * width
-    const liftSun = mobile ? 0.3 * T.MathUtils.smoothstep(discTop, 56, 80) : 0
+    const liftSun = mobile
+      ? 0.3 * T.MathUtils.smoothstep(discTop, 56, 80) -
+        0.41 * (1 - arrival) * (1 - T.MathUtils.smoothstep(discTop, 43, 60))
+      : 0
     solar.set(
-      Math.min(16, (slim ? 7.72 + arrival * 0.46 : 6.24) * a),
-      slim ? 7.8 + liftSun - 2.37 * arrival - 32 * pitch - 2.92 * follow : 4.59,
+      Math.min(16, (slim ? 7.72 + arrival * 0.46 - 1.1 * follow - 5.2 * compact : 6.24) * a),
+      slim ? 7.8 + liftSun - 2.37 * arrival - 32 * pitch - 2.92 * follow - 1.8 * compact : 4.59,
       -25,
     )
+    solar.y -= (1 - rise) * (slim ? 3.65 : 5.23)
     sun.position.copy(solar)
-    sun.rotation.y = -Math.atan2(solar.x, 33.6)
-    sun.rotation.x = Math.atan2(solar.y, 33.6)
-    const wind = 0.085 * Math.sin(seconds * 0.22)
-    if (slim) {
-      // Leave room between the year ornament and the gold wire on phones.
-      const room = Math.max(arrival, T.MathUtils.smoothstep(width, 350, 480))
-      // On delivery the announcement sits higher than the title. Frame the
-      // sun from below on the left so the last line of text stays clear.
-      const drop = 1.04 + 0.26 * (1 - T.MathUtils.smoothstep(height, 630, 740))
-      placeCloud(
-        longCloud,
-        -19,
-        -0.61 - 0.47 * room + wind,
-        0.58 - drop * arrival,
-        0.0057 + 0.0019 * room,
-      )
-      const right = mobile ? 0.72 : 0.87
-      placeCloud(shortCloud, -22, right - wind, -0.3 + 1.11 * arrival, 0.0072)
-    } else {
-      // Lift the lower wisp clear of the sheet until the camera pulls away.
-      const lift = 1 - Math.max(arrival, T.MathUtils.smoothstep(width, 1000, 1780))
-      const tight = lift * (1 - T.MathUtils.smoothstep(a, 1, 1.3))
-      placeCloud(
-        longCloud,
-        -19,
-        -1.13 + 0.34 * tight + wind,
-        -0.43 + 0.93 * lift + 0.74 * tight,
-        0.0086 - 0.002 * tight,
-      )
-      placeCloud(shortCloud, -22, 1.26 - wind, 0.97 - 0.46 * tight, 0.009)
-    }
   }
 }
 
 export function makeLandscape(kit: BlossomKit) {
   const root = new T.Group()
-  const sky = morning(root)
-  const ridges = part(root, mountains())
-  root.add(winterBank())
-  const house = part(root, pavilion())
-  const long = cloudScroll(false)
-  const short = cloudScroll(true)
-  const cloudlets = [long, long.clone(), short, short.clone()]
+  const paper = kit.paper
+  const house = part(root, pavilion(paper))
+  const sky = morning(root, paper, house)
+  const dawn = { value: 1 }
+  const ridges = part(root, mountains(paper, dawn))
+  const bank = winterBank(paper)
+  root.add(bank)
+  const long = cloudScroll(false, paper)
+  const short = cloudScroll(true, paper)
+  const cloudlets = [long, short]
   const drift = [
-    { distance: 18.5, x: -0.293, y: 0.267 },
-    { distance: 16, x: 0.394, y: 0.154 },
-    { distance: 22, x: -0.197, y: 0.376 },
-    { distance: 19, x: 0.209, y: 0.385 },
+    { distance: 18.5, x: -0.293, y: 0.267, size: 0.93 },
+    { distance: 16, x: 0.397, y: 0.181, size: 0.68 },
   ]
   root.add(...cloudlets)
   const spray = floweringBranch(kit, false)
@@ -178,10 +195,10 @@ export function makeLandscape(kit: BlossomKit) {
   const snow = new T.MeshBasicMaterial({
     color: '#fffcf0',
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.73,
     depthWrite: false,
   })
-  const falling = part(root, new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), snow, 110))
+  const falling = part(root, new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), snow, 70))
   falling.frustumCulled = false
   const dummy = new T.Object3D()
 
@@ -193,28 +210,35 @@ export function makeLandscape(kit: BlossomKit) {
     arrival: number,
     camera: T.Camera,
     pitch: number,
+    intro: number,
   ) {
-    sky(a, height, t, arrival, pitch, follow)
     // Compress the wide view toward the shore without lifting the feet of the hills.
-    const lower = 0.1 * T.MathUtils.smoothstep(a, 0.9, 1.35) * (1 - arrival)
+    const lower = (0.04 + 0.17 * T.MathUtils.smoothstep(a, 0.9, 1.35)) * (1 - arrival)
     ridges.scale.y = 1 - lower
-    ridges.position.y = -1.56 * lower
+    dawn.value = intro
+    ridges.position.y = -1.56 * lower - 0.27 * (1 - ease(intro, 0, 0.55))
+    bank.position.y = -1.56 - 0.32 * (1 - ease(intro, 0.11, 0.44))
     const portrait = a < 0.95
-    const scale = T.MathUtils.clamp(0.368 * a, 0.326, 0.795)
+    const scale = T.MathUtils.clamp(0.253 * a, 0.27 - 0.04 * arrival, 0.61)
     house.scale.setScalar(scale / 100)
-    house.position.set(Math.min(8, 2.46 * a), -1.56, -1.9)
+    house.position.set(Math.min(8, a * (2.46 + (portrait ? 0.63 * arrival : 0))), -1.56, -1.9)
+    const compact = portrait ? follow * T.MathUtils.smoothstep(-camera.rotation.x, 0.206, 0.282) : 0
+    const landing = 1 - ease(intro, 0.09, 0.48)
+    house.position.x += landing * (portrait ? 0.42 : 0.93)
+    house.position.y -= 0.68 * landing
+    sky(a, height, t, arrival, pitch, follow, compact, intro)
     // Reserve space for the masthead on shorter phones and portrait tablets.
     const inset =
-      0.061 * (1 - T.MathUtils.smoothstep(height, 655, 815)) +
-      0.045 * T.MathUtils.smoothstep(a, 0.57, 0.8)
+      0.016 * (1 - T.MathUtils.smoothstep(height, 695, 810)) +
+      0.038 * T.MathUtils.smoothstep(a, 0.6, 0.8)
     const belowSun = 0.19 - 0.061 * T.MathUtils.smoothstep(a, 0.46, 0.75)
     for (const [i, c] of cloudlets.entries()) {
-      c.visible = !(portrait && i >= 2)
-      if (!c.visible) continue
-      const { distance: dist, x, y } = drift[i]
-      const xs = portrait ? (i ? 0.31 : -0.289) : x
+      const { distance: dist, x, y, size } = drift[i]
+      // As the camera descends, the right curl drifts into the opening
+      // between the magpie and the sun.
+      const xs = portrait ? (i ? 0.31 - 0.28 * follow - 0.25 * compact : -0.289 + 0.03 * follow) : x
       const ys = portrait
-        ? T.MathUtils.lerp((i ? 0.27 : 0.26) - inset, i ? belowSun : 0.217, arrival)
+        ? T.MathUtils.lerp((i ? 0.28 : 0.271) - inset, i ? belowSun - 0.072 * follow : 0.217, arrival)
         : y
       const unit = (dist * 0.64984) / 1000
       c.position.set(
@@ -222,10 +246,13 @@ export function makeLandscape(kit: BlossomKit) {
         ys * 1000 * unit - pitch * dist,
         8.6 - dist,
       )
-      const k =
-        unit * (portrait ? Math.min(0.58, a * 0.94) : Math.min(1.13, 0.71 * a)) * (i > 1 ? 0.68 : 0.93)
+      const span = portrait
+        ? Math.min(0.65, a * (0.82 + 0.24 * arrival))
+        : Math.min(1.06, 0.61 * a) * size
+      const k = unit * span
       const flip = i % 2 ? -1 : 1
-      c.scale.set(k * flip, k * 0.89, k)
+      c.position.x -= flip * 0.18 * a * dist * (1 - ease(intro, i * 0.083, 0.55 + i * 0.072))
+      c.scale.set(k * flip, k * 0.7, k)
     }
     for (const [i, f] of flowers.entries()) {
       const sign = i ? -1 : 1
@@ -235,10 +262,15 @@ export function makeLandscape(kit: BlossomKit) {
       const k = Math.min(d * 0.114, d * a * 0.085) * (1 - follow * 0.77)
       const y = portrait && i ? 0.069 + 0.267 * arrival : 0.323
       f.position.set(-sign * 0.34 * d * a, d * (y + 0.15 * follow) + Math.cos(t * 0.7 + i) * 0.03, -d)
+      const unfurl = 1 - ease(intro, 0.09 + i * 0.12, 0.47 + i * 0.11)
+      f.position.x -= sign * unfurl * k * 2.35
+      f.position.y += unfurl * k * 0.46
       f.position.applyQuaternion(camera.quaternion).add(camera.position)
-      f.rotation.z = 0.065 * Math.sin(t * 0.5 + i) + i * 0.18
-      f.scale.set(sign * k, k, k)
+      f.rotation.z = 0.065 * Math.sin(t * 0.5 + i) + i * 0.18 + sign * unfurl * 0.22
+      const size = i ? k * 0.81 : k
+      f.scale.set(sign * size, size, size)
     }
+    snow.opacity = 0.73 * ease(intro, 0.18, 0.59)
     // Three depths of snowfall with a gentle crosswind. Keep the paper clear.
     for (let i = 0; i < falling.count; i++) {
       const drift = ((i % 3) + 1) * 0.048
